@@ -39,7 +39,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libgles2
+          sudo apt-get install --yes libegl1 libgles2
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev,ml]"
       - name: Check ML imports and CPU fallback

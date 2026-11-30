@@ -176,8 +176,8 @@ must be narrowed to the verified Tasks API.
   Ensure model setup errors are not converted into “no faces” results.
 - Use MediaPipe Tasks image mode with the existing 0.5 minimum confidence and
   preserve the face-count and maximum-face-area-ratio contract.
-- Install the Linux native runtime library `libgles2` in the ML CI job because
-  MediaPipe Tasks loads `libGLESv2.so.2`.
+- Install the Linux native runtime libraries `libegl1` and `libgles2` in the
+  ML CI job because MediaPipe Tasks loads `libEGL.so.1` and `libGLESv2.so.2`.
 - Keep unit tests network-independent by substituting model bytes; keep the
   CI smoke test synthetic and exercise the real model/cache path on both OS
   runners.
@@ -191,7 +191,7 @@ must be narrowed to the verified Tasks API.
   on download errors.
 - A model setup failure aborts face-ranking setup with an actionable error
   instead of marking every photo as face-free.
-- The Ubuntu ML smoke job has the native library required to load MediaPipe
+- The Ubuntu ML smoke job has the native libraries required to load MediaPipe
   Tasks' C bindings.
 - No photo bytes leave the machine, and no model artifact is committed to the
   repository or written under the source/output directories.
