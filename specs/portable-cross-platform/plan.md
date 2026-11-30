@@ -27,9 +27,14 @@ to call the same pipeline and database code.
   non-overlapping source/output paths. Source/output overlap validation stays
   out of scope, as recorded in `spec.md`.
 - **Model assets:** add a small core helper for the static face-detector
-  artifact. It will download from a versioned official HTTPS URL, verify the
-  pinned SHA-256 using the existing `core.hashing.sha256` helper, and atomically
-  place the verified file in the user's model cache. Use
+  artifact. Pin the official MediaPipe-linked
+  `litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range` artifact at
+  revision `6bc74b6a14695b84caafcfb763b14ee633f02f60`, file
+  `blaze_face_full_range.tflite`, SHA-256
+  `3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b`.
+  Download over HTTPS and verify the digest using the existing
+  `core.hashing.sha256` helper, then atomically place the verified file in the
+  user's model cache. Use
   `%LOCALAPPDATA%/image-curator/models` on Windows and
   `$XDG_CACHE_HOME/image-curator/models` on Linux, falling back to
   `~/.cache/image-curator/models`. Do not put model files in the repository,
@@ -53,7 +58,7 @@ to call the same pipeline and database code.
   `mp.solutions`. Use the official full-range TFLite detector to preserve the
   current model-selection intent, `0.5` minimum detection confidence, and the
   `(face_count, maximum_face_area_ratio)` contract consumed by ranking.
-- Pin the model URL to a versioned official artifact and record its SHA-256.
+- Pin the model URL to the revision above and record its SHA-256 in code.
   Download to a temporary file, validate the digest, then atomically move it
   into the platform cache. Reuse a valid cached model without network access;
   reject a corrupt cache and report an actionable error if a first-use
