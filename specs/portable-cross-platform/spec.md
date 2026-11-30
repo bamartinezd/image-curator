@@ -1,10 +1,5 @@
 # Specification: Cross-platform local image curation
 
-## Status
-
-Draft for user review. Approve and manually commit this specification before
-creating `plan.md` in this feature directory.
-
 ## Goal
 
 Run the existing image-curation CLI and pipeline locally on Windows 11 and
@@ -20,6 +15,9 @@ developer's machine.
   copies remain local.
 - An NVIDIA GPU with a compatible driver is recommended. CPU execution remains
   supported when CUDA is unavailable.
+- CUDA validation is per physical host: Windows 11 and Ubuntu 24.04 are
+  checked separately. A host without NVIDIA hardware remains supported in
+  CPU-only mode; CI runners need not have a GPU.
 - Python 3.14 is the supported baseline for the current ML dependency set.
   Python 3.15 is out of scope until the existing Torch and CLIP-IQA dependency
   constraints can be resolved without replacing models or changing behavior.
@@ -60,6 +58,9 @@ configuration-validation concern and is not included here.
 5. Local config files are not overwritten by setup instructions. A portable
    `config.example.toml` is provided for users to copy and customize.
 6. Existing SQLite schema and resume behavior are preserved.
+7. The README documents the optional GPU preflight (`nvidia-smi` and a
+   PyTorch CUDA availability check), explains CPU fallback, and clarifies that
+   `nvidia-smi` alone does not prove model inference works on CUDA.
 
 ## Edge cases and errors
 
@@ -69,6 +70,8 @@ configuration-validation concern and is not included here.
 - Windows absolute paths on Linux: fail with a clear message explaining that a
   native or config-relative path is required.
 - No CUDA device: CPU fallback remains available; this is not an error.
+- `nvidia-smi` is missing or reports no NVIDIA GPU: record the host as
+  CPU-only; do not claim CUDA validation for that host.
 - A local `config.toml` already exists: setup instructions must preserve it.
 
 ## Acceptance criteria
@@ -89,8 +92,14 @@ configuration-validation concern and is not included here.
    A hosted Windows runner does not by itself satisfy the Windows 11
    acceptance criterion; a Windows 11 runtime check must be recorded
    separately.
-8. CUDA inference is verified separately on supported NVIDIA hardware before
-   claiming GPU validation. Passing CPU tests is not evidence of CUDA support.
+8. The README provides the GPU preflight commands and explains that a reported
+   CUDA driver capability is not proof that the installed PyTorch build can
+   execute CUDA inference.
+9. For each physical OS on which CUDA support is claimed, record the GPU
+   preflight and verify PyTorch CUDA availability plus a real model inference,
+   following `AGENTS.md` and the README. If no GPU is present, record CPU-only
+   validation instead. Passing `nvidia-smi` alone or CPU tests is not evidence
+   of CUDA inference.
 
 ## Out of scope
 
