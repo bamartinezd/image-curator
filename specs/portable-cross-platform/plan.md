@@ -26,6 +26,15 @@ to call the same pipeline and database code.
 - **Source/output boundary:** verify source bytes remain unchanged with
   non-overlapping source/output paths. Source/output overlap validation stays
   out of scope, as recorded in `spec.md`.
+- **Model assets:** add a small core helper for the static face-detector
+  artifact. It will download from a versioned official HTTPS URL, verify the
+  pinned SHA-256 using the existing `core.hashing.sha256` helper, and atomically
+  place the verified file in the user's model cache. Use
+  `%LOCALAPPDATA%/image-curator/models` on Windows and
+  `$XDG_CACHE_HOME/image-curator/models` on Linux, falling back to
+  `~/.cache/image-curator/models`. Do not put model files in the repository,
+  source-photo directory, or generated output folders. No photo data is sent
+  to the model host.
 
 ## Runtime and dependency strategy
 
@@ -39,8 +48,19 @@ to call the same pipeline and database code.
   existing `setuptools<70` compatibility requirement for CLIP-IQA can remain.
   Newer Torch releases require setuptools 77 or later, which conflicts with
   that requirement. Do not remove the cap by changing models or scoring.
-- Keep MediaPipe below version 1 to retain the existing
-  `solutions.face_detection` API.
+- Use the MediaPipe Tasks API (`mp.tasks.vision.FaceDetector`) because the
+  Python 3.14-compatible MediaPipe 0.10.35 wheel no longer exports
+  `mp.solutions`. Use the official full-range TFLite detector to preserve the
+  current model-selection intent, `0.5` minimum detection confidence, and the
+  `(face_count, maximum_face_area_ratio)` contract consumed by ranking.
+- Pin the model URL to a versioned official artifact and record its SHA-256.
+  Download to a temporary file, validate the digest, then atomically move it
+  into the platform cache. Reuse a valid cached model without network access;
+  reject a corrupt cache and report an actionable error if a first-use
+  download or digest check fails. Resolve/validate the model before processing
+  rows so setup failures cannot be mistaken for photos with no faces.
+- Keep model acquisition on the standard library and reuse the existing
+  chunked SHA-256 helper; do not add a runtime dependency for downloading.
 - Use CPU as the deterministic CI fallback; CUDA remains an optional runtime
   path requiring separate hardware validation.
 - If dependency resolution fails on a target platform, stop and request a
@@ -58,7 +78,9 @@ The jobs cover:
 1. Core dependency installation, full pytest suite, and `curator --help` on
    Ubuntu 24.04 and a Windows runner.
 2. Optional ML dependency installation and CPU smoke tests on both runner
-   types, including device fallback and the existing MediaPipe API.
+   types, including device fallback and MediaPipe Tasks face detection on a
+   synthetic image. The test validates the real pinned model download/cache
+   path; unit tests exercise digest rejection and cache reuse without network.
 
 The hosted Windows runner is automation evidence, not proof of Windows 11.
 CI runners need not have NVIDIA hardware. On each physical Windows 11 and
@@ -72,11 +94,12 @@ provided is from Ubuntu 26 and is supplemental; it is not evidence for Ubuntu
 ## Documentation
 
 Document the supported Python baseline, Windows and Linux environment setup,
-portable config workflow, and CPU fallback in the README. Include `nvidia-smi`
-and PyTorch CUDA availability commands; explain that driver-reported CUDA
-capability alone does not prove model inference works. Keep the
-cross-platform TODO open until the platform acceptance checks are complete.
-Mark the config-relative-path TODO complete once its focused tests pass.
+portable config workflow, first-use face-model download/cache behavior, and CPU
+fallback in the README. Include `nvidia-smi` and PyTorch CUDA availability
+commands; explain that driver-reported CUDA capability alone does not prove
+model inference works. Keep the cross-platform TODO open until the platform
+acceptance checks are complete. Mark the config-relative-path TODO complete
+once its focused tests pass.
 
 The other README TODOs are backlog items, not requirements of this feature.
 When one is selected, create its own `specs/<feature-name>/` SDD artifacts.
@@ -91,8 +114,9 @@ cover:
 1. Dependency/platform compatibility constraints.
 2. Config discovery, path resolution, and portable example configuration.
 3. Focused config and source-read-only tests.
-4. Core and ML smoke CI jobs.
-5. Setup documentation and final acceptance review.
+4. MediaPipe Tasks migration and verified face-model cache.
+5. Core and ML smoke CI jobs, including actual model-backed face detection.
+6. Setup documentation and final acceptance review.
 
 Implementation changes already exist in the uncommitted worktree from before
 the SDD artifacts. They are not approved implementation work merely because
@@ -102,12 +126,18 @@ manually.
 
 ## Known limitations and risks
 
-- Local core validation so far used Python 3.14 on Linux. Dependency resolution
-  was checked with a dry run; the full ML stack and model runtime were not
-  installed locally.
-- Windows CI and an actual Windows 11 runtime have not yet been verified.
+- Local core validation used Python 3.14 on Linux; the full ML stack and model
+  runtime were not installed in the local validation environment.
+- GitHub Actions core jobs passed on Ubuntu 24.04 and `windows-latest` for
+  commit `a3016ab`. Both ML jobs installed MediaPipe 0.10.35, Torch, and the
+  optional stack, and passed the import/CPU-fallback check. Their face-detection
+  smoke test failed because 0.10.35 does not expose the legacy
+  `mp.solutions` API. The Tasks migration, pinned model download, and model
+  inference remain unimplemented and unverified.
+- The hosted Windows result is not an actual Windows 11 runtime check.
 - The current host's `nvidia-smi` reports an RTX A1000 Laptop GPU with 4 GiB
   VRAM, driver 595.99.02, and CUDA driver capability 13.2. PyTorch CUDA and
   model inference have not been verified; the host runs Ubuntu 26, not 24.04.
-- ML dependencies are large; rely on CI for the ML CPU smoke unless a local
-  runtime installation is explicitly requested.
+- ML dependencies are large; use CI for ML CPU validation unless a local
+  runtime installation is explicitly requested. The model-backed CI smoke will
+  require a one-time network download of the pinned detector artifact.
