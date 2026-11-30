@@ -2,11 +2,10 @@
 
 ## Worktree note
 
-Implementation changes were made before these SDD artifacts and are currently
-uncommitted on the feature branch. The file lists below identify where they
-appear; their presence does not mean a task is complete. Review each task's
-diff and checks, stage only that task's files, and commit one completed task
-at a time.
+Implementation began before these SDD artifacts existed. Subsequent changes
+follow the task gates, and the user makes all commits manually. A commit alone
+does not complete a task; completion requires its acceptance evidence below.
+Keep unrelated pending README work out of other task commits.
 
 ## Task order
 
@@ -14,7 +13,7 @@ at a time.
 
 **Requirements:** Spec 1, 6; Plan runtime strategy.
 
-**Files currently changed:** `pyproject.toml`.
+**Files:** `pyproject.toml` and directly related dependency/import code.
 
 **Work**
 
@@ -37,15 +36,17 @@ at a time.
 - Report the resolved versions; do not describe dry-run resolution as a
   runtime test.
 
-**Current evidence:** A Python 3.14 Linux dry run resolved Torch 2.12.1,
-torchvision 0.27.1, and setuptools 69.5.1. This task remains unreviewed and
-uncommitted.
+**Status:** Complete; user commit `18d6122`.
+
+**Evidence:** A Python 3.14 Linux dry run resolved Torch 2.12.1, torchvision
+0.27.1, and setuptools 69.5.1. This is dependency-resolution evidence, not a
+runtime inference test.
 
 ### T2 — Making configuration paths portable
 
 **Requirements:** Spec 1, 3, 4, 5; Plan configuration design.
 
-**Files currently changed:** `src/image_curator/core/config.py`,
+**Files:** `src/image_curator/core/config.py`,
 `.gitignore`, `tests/test_config_paths.py`, `tests/test_smoke.py`; new
 `config.example.toml`.
 
@@ -68,11 +69,16 @@ uncommitted.
 - Focused config tests pass on Python 3.14 where the relevant OS behavior can
   be exercised.
 
+**Status:** Complete; user commit `5664b6d`.
+
+**Evidence:** Linux config tests passed; the Windows-native absolute-path case
+was skipped locally and later passed as part of the Windows CI core job.
+
 ### T3 — Restoring the core test suite baseline
 
 **Requirements:** Spec 1, 3, 6; Plan cross-platform verification.
 
-**Files currently changed:** `tests/test_filter_logic.py`.
+**Files:** `tests/test_filter_logic.py`.
 
 **Work**
 
@@ -85,6 +91,11 @@ uncommitted.
 - The complete core suite passes on Python 3.14; optional ML-only tests may
   skip when the ML extra is not installed.
 - No local user config or photo data is required by the tests.
+
+**Status:** Complete; user commit `15cef30`.
+
+**Evidence:** Full core suite passed with 116 tests and 2 expected skips at
+completion of T3.
 
 ### T4 — Verifying source-folder immutability
 
@@ -103,11 +114,16 @@ uncommitted.
 - The test fails if the pipeline modifies, moves, or deletes the source file.
 - Database and generated files remain outside the source directory.
 
+**Status:** Complete; user commit `ed0b3c9`.
+
+**Evidence:** The synthetic-image indexing test verified one SQLite row and an
+unchanged source SHA-256; the focused test and Ruff passed.
+
 ### T5 — Automating cross-platform core and ML smoke checks
 
 **Requirements:** Spec 1, 2, 6, 7; Plan cross-platform verification.
 
-**Files currently new:** `.github/workflows/tests.yml`,
+**Files:** `.github/workflows/tests.yml`,
 `tests/test_ml_smoke.py`.
 
 **Work**
@@ -121,15 +137,62 @@ uncommitted.
 
 **Acceptance**
 
-- Workflow YAML is valid and both OS jobs complete successfully.
+- Workflow YAML is valid; core jobs pass on both OS runners and ML smoke jobs
+  pass after the MediaPipe Tasks migration in T5a.
 - Hosted Windows results are recorded as Windows-runner evidence, not as a
   Windows 11 runtime test.
+
+**Status:** Incomplete; user commit `a3016ab` established the workflow, but
+the first ML smoke run exposed the removed legacy API.
+
+**Evidence:** GitHub Actions run
+`46363518053`: Ubuntu 24.04 and `windows-latest` core jobs passed. Both ML
+installations and CPU-fallback checks passed with MediaPipe 0.10.35, but the
+face-detection smoke failed because `mediapipe` no longer exports
+`mp.solutions`.
+
+### T5a — Migrating face detection to MediaPipe Tasks
+
+**Requirements:** Spec 3, 6, 8, 10; Plan model assets and runtime strategy.
+
+**Files:** `src/image_curator/pipeline/stage5_rank.py`; add a small model-asset
+helper under `src/image_curator/core/`; add focused helper tests; update
+`tests/test_ml_smoke.py`. Change `pyproject.toml` only if dependency metadata
+must be narrowed to the verified Tasks API.
+
+**Work**
+
+- Identify and pin the versioned official full-range TFLite model URL and its
+  SHA-256 digest.
+- Download with the standard library only when the model is absent; validate
+  the digest before atomically placing it in the platform-specific user cache.
+- Reuse a valid cache offline and fail clearly on download or digest errors.
+  Ensure model setup errors are not converted into “no faces” results.
+- Use MediaPipe Tasks image mode with the existing 0.5 minimum confidence and
+  preserve the face-count and maximum-face-area-ratio contract.
+- Keep unit tests network-independent by substituting model bytes; keep the
+  CI smoke test synthetic and exercise the real model/cache path on both OS
+  runners.
+
+**Acceptance**
+
+- A verified full-range model works through MediaPipe Tasks on Python 3.14 on
+  Ubuntu and Windows; the synthetic blank-image smoke reports no faces.
+- Unit tests cover digest verification, corrupted cache rejection, valid cache
+  reuse without a network request, and explicit failure on download errors.
+- A model setup failure aborts face-ranking setup with an actionable error
+  instead of marking every photo as face-free.
+- No photo bytes leave the machine, and no model artifact is committed to the
+  repository or written under the source/output directories.
+
+**Dependencies:** T1, T2, T3, T4, and the CI foundation in T5.
 
 ### T6 — Documenting setup and support boundaries
 
 **Requirements:** Spec 1, 5, 7, 8; Plan documentation.
 
-**Files currently changed:** `README.md`.
+**Files:** `README.md` (already modified locally; commit only after T5 and T5a
+pass).
 
 **Work**
 
@@ -138,6 +201,8 @@ uncommitted.
 - Include `nvidia-smi` and PyTorch CUDA availability commands. Explain that
   `nvidia-smi` reports GPU/driver visibility, not proof of PyTorch model
   inference; keep CUDA optional and CPU supported.
+- Explain the one-time verified face-model download, local cache, and offline
+  reuse after a valid cache exists.
 - Keep the overall cross-platform TODO open until platform acceptance checks
   are complete; mark config-relative path handling complete once its tests
   pass.
@@ -206,15 +271,16 @@ PyTorch CUDA availability and model inference remain unverified.
 - T3 depends on T2.
 - T4 depends on T2.
 - T5 depends on T1, T2, T3, and T4.
-- T6 depends on T1, T2, and T5 so documentation reflects the final support
-  matrix and workflow.
+- T5a depends on T1, T2, T3, T4, and T5.
+- T6 depends on T1, T2, T5, and T5a so documentation reflects the verified
+  support matrix and model-cache behavior.
 - T7 depends on T1, T2, T3, and T4.
 - T8 depends on T1 and T7.
 
 ## Existing validation snapshot
 
-Before these tasks were approved, the Linux Python 3.14 worktree had 115
-passing tests, one skipped MediaPipe smoke test, passing Ruff checks on
-affected Python files, a successful CLI help smoke test, and a successful
-dependency dry run. These results are preliminary evidence only; they do not
-complete T5, T7, or T8.
+The Linux Python 3.14 core suite passed with 117 tests and 2 expected skips
+after T4; the skips were the Windows-native-path test and the optional ML
+smoke in the local environment without the ML extra. The focused T4 test,
+targeted Ruff checks, and `curator --help` passed. These local results do not
+complete T5, T5a, T7, or T8.
