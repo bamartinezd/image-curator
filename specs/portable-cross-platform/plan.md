@@ -1,10 +1,5 @@
 # Plan: Cross-platform local image curation
 
-## Status
-
-Draft for user review. Approve and manually commit this plan before creating
-`tasks.md` in this feature directory.
-
 ## Design principles
 
 - Preserve the local modular-monolith architecture: Typer CLI, existing
@@ -36,6 +31,9 @@ to call the same pipeline and database code.
 
 - Support CPython 3.14 (`>=3.14,<3.15`) while the current ML stack remains
   incompatible with 3.15.
+- Use the standard-library `tomllib` available on the supported Python
+  baseline, and remove the obsolete `tomli` fallback plus unused PyExifTool and
+  ExifRead dependencies after confirming no project code imports them.
 - Keep NumPy within the compatible major range (`>=2.3,<3`).
 - Constrain Torch to `>=2.2,<2.13` and torchvision to `>=0.17,<0.28` so the
   existing `setuptools<70` compatibility requirement for CLIP-IQA can remain.
@@ -63,25 +61,32 @@ The jobs cover:
    types, including device fallback and the existing MediaPipe API.
 
 The hosted Windows runner is automation evidence, not proof of Windows 11.
-Record a separate Windows 11 run for the spec's OS acceptance criterion.
-Likewise, record CUDA inference only after running on supported NVIDIA
-hardware.
+CI runners need not have NVIDIA hardware. On each physical Windows 11 and
+Ubuntu 24.04 host, record the GPU preflight according to `AGENTS.md`. If an
+NVIDIA GPU is detected, verify PyTorch CUDA availability and a real model
+inference before claiming CUDA support for that platform. A host without
+NVIDIA hardware is validated as CPU-only. The Linux `nvidia-smi` output already
+provided is from Ubuntu 26 and is supplemental; it is not evidence for Ubuntu
+24.04 or for PyTorch inference.
 
 ## Documentation
 
 Document the supported Python baseline, Windows and Linux environment setup,
-portable config workflow, CPU fallback, and CUDA driver expectations in the
-README. Keep the cross-platform TODO open until the platform acceptance checks
-are complete. Mark the config-relative-path TODO complete once its focused
-tests pass.
+portable config workflow, and CPU fallback in the README. Include `nvidia-smi`
+and PyTorch CUDA availability commands; explain that driver-reported CUDA
+capability alone does not prove model inference works. Keep the
+cross-platform TODO open until the platform acceptance checks are complete.
+Mark the config-relative-path TODO complete once its focused tests pass.
 
 The other README TODOs are backlog items, not requirements of this feature.
 When one is selected, create its own `specs/<feature-name>/` SDD artifacts.
 
 ## Implementation sequence
 
-The subsequent `tasks.md` will break this design into small, independently
-verifiable changes. It must include:
+`tasks.md` breaks this design into small, independently verifiable changes.
+Before implementation commits begin, update and manually commit it to include
+the dependency audit and the per-host GPU preflight. The task sequence must
+cover:
 
 1. Dependency/platform compatibility constraints.
 2. Config discovery, path resolution, and portable example configuration.
@@ -89,18 +94,20 @@ verifiable changes. It must include:
 4. Core and ML smoke CI jobs.
 5. Setup documentation and final acceptance review.
 
-Before tasks are approved, reconcile this sequence with the existing
-uncommitted worktree changes. Those changes were made before the SDD artifacts
-and are not considered approved implementation work merely because they exist.
-After `tasks.md` is committed, map each file change to a task, run that task's
-checks, and ask the user to commit completed work manually.
+Implementation changes already exist in the uncommitted worktree from before
+the SDD artifacts. They are not approved implementation work merely because
+they exist. After the updated `tasks.md` is committed, map each file change to
+a task, run that task's checks, and ask the user to commit completed work
+manually.
 
 ## Known limitations and risks
 
-- Local validation so far used Python 3.14 on Linux. Dependency resolution was
-  checked with a dry run; the full ML stack and model runtime were not installed
-  locally.
+- Local core validation so far used Python 3.14 on Linux. Dependency resolution
+  was checked with a dry run; the full ML stack and model runtime were not
+  installed locally.
 - Windows CI and an actual Windows 11 runtime have not yet been verified.
-- CUDA inference has not been verified on hardware as part of this work.
+- The current host's `nvidia-smi` reports an RTX A1000 Laptop GPU with 4 GiB
+  VRAM, driver 595.99.02, and CUDA driver capability 13.2. PyTorch CUDA and
+  model inference have not been verified; the host runs Ubuntu 26, not 24.04.
 - ML dependencies are large; rely on CI for the ML CPU smoke unless a local
   runtime installation is explicitly requested.
