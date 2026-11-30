@@ -31,6 +31,8 @@ Thumbs.db
 .DS_Store
 
 # Project-specific data (NEVER commit these)
+/config.toml
+/photos/
 data/*.db
 data/*.db-journal
 data/*.db-wal

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sqlite3
 from pathlib import Path
 
 
@@ -31,13 +30,20 @@ def test_db_schema_applies(tmp_path: Path):
         conn.close()
 
 
-def test_config_loads():
-    """Config file in repo root parses without error."""
+def test_config_loads_from_current_directory(tmp_path: Path, monkeypatch):
+    """A local config can be loaded after installing the CLI outside the repo."""
     from image_curator.core import config as cfg_mod
+
+    example = Path(__file__).resolve().parents[1] / "config.example.toml"
+    config_path = tmp_path / "config.toml"
+    config_path.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
     cfg = cfg_mod.load()
     assert "instagram" in cfg.buckets
     assert "wallpaper" in cfg.buckets
     assert cfg.ranking.top_n > 0
+    assert cfg.paths.source == tmp_path / "photos"
     # Weights must sum to 1.0 (already validated on load, just double-check).
     w = cfg.scoring.weights
     total = w.nima_aesthetic + w.musiq + w.clipiqa + w.nima_technical

@@ -1,20 +1,17 @@
 """Configuration loader.
 
-Reads `config.toml` from the repo root by default. Validates that paths exist
+Reads `config.toml` from the current working directory by default. Validates that paths exist
 and that scoring weights are sensible. Returns a typed `Config` object so
 the rest of the code never has to deal with raw dicts.
 """
 
 from __future__ import annotations
 
+import os
+import tomllib
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
-
-try:                          # Python 3.11+: tomllib is stdlib
-    import tomllib
-except ModuleNotFoundError:    # Python 3.10: install `tomli` (declared in pyproject.toml)
-    import tomli as tomllib   # type: ignore[no-redef]
 
 DEFAULT_CONFIG_NAME = "config.toml"
 
@@ -85,26 +82,36 @@ class Config:
 
 
 def _resolve_path(value: str, base: Path) -> Path:
-    p = Path(value)
-    return p if p.is_absolute() else (base / p).resolve()
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Configured paths must be non-empty strings.")
+
+    p = Path(value).expanduser()
+    windows_path = PureWindowsPath(value)
+    if os.name != "nt" and windows_path.drive:
+        raise ValueError(
+            f"Windows path {value!r} cannot be used on this platform; "
+            "configure a native path or a path relative to the config file."
+        )
+    return (p if p.is_absolute() else base / p).resolve()
 
 
 def load(config_path: str | Path | None = None) -> Config:
     """Load and validate config. Pass `config_path` to override the default."""
-    repo_root = Path(__file__).resolve().parents[3]
-    cfg_path = Path(config_path) if config_path else repo_root / DEFAULT_CONFIG_NAME
+    cfg_path = Path(config_path) if config_path else Path.cwd() / DEFAULT_CONFIG_NAME
+    cfg_path = cfg_path.expanduser().resolve()
     if not cfg_path.exists():
         raise FileNotFoundError(f"Config file not found: {cfg_path}")
 
     with open(cfg_path, "rb") as f:
         data = tomllib.load(f)
 
+    config_dir = cfg_path.parent
     paths_section = data["paths"]
     paths = Paths(
-        source=_resolve_path(paths_section["source"], repo_root),
-        output=_resolve_path(paths_section["output"], repo_root),
-        database=_resolve_path(paths_section["database"], repo_root),
-        reports=_resolve_path(paths_section["reports"], repo_root),
+        source=_resolve_path(paths_section["source"], config_dir),
+        output=_resolve_path(paths_section["output"], config_dir),
+        database=_resolve_path(paths_section["database"], config_dir),
+        reports=_resolve_path(paths_section["reports"], config_dir),
         extensions=tuple(e.lower() for e in paths_section["extensions"]),
     )
 
