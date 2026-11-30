@@ -133,12 +133,12 @@ committed manually by the user.
   model runtime, previously passed 127 tests with one expected Windows-only
   skip. A later core-only run on the same host passed 126 tests with two skips
   (Windows-native path and optional MediaPipe smoke without the ML extra).
-- GitHub Actions run `46368738387` passed all four core and ML jobs on Ubuntu
-  24.04 and `windows-latest`, including MediaPipe Tasks inference with the
-  pinned model and the synthetic blank-image smoke. The Ubuntu ML job installs
-  `libegl1` and `libgles2` for the Tasks native bindings. That run predates the
-  Ubuntu 26.04 target and is historical only; CI must be re-run on
-  `ubuntu-26.04` after the workflow change.
+- GitHub Actions run `46373139682` passed all four core and ML jobs on Ubuntu
+  26.04 and `windows-latest` after the runner change, including MediaPipe Tasks
+  inference with the pinned model and the synthetic blank-image smoke. The
+  Ubuntu ML job installs `libegl1` and `libgles2` for the Tasks native bindings.
+- The earlier run `46368738387` on Ubuntu 24.04 remains historical evidence and
+  does not satisfy the current Ubuntu 26.04 target.
 - The hosted Windows result is not an actual Windows 11 runtime check.
 - The current Ubuntu 26.04.1 host's `nvidia-smi` reports an RTX A1000 Laptop
   GPU with 4 GiB VRAM, driver 595.99.02, and CUDA driver capability 13.2.
