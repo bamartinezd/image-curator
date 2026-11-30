@@ -3,7 +3,7 @@
 ## Goal
 
 Run the existing image-curation CLI and pipeline locally on Windows 11 and
-Ubuntu 24.04, using the same processing behavior and project data contract on
+Ubuntu 26.04, using the same processing behavior and project data contract on
 both systems. Photo processing must not depend on a cloud service or on the
 developer's machine. The sole network exception is a one-time retrieval of the
 pinned face-detector model when it is not already cached; no photo data is sent
@@ -17,7 +17,7 @@ to that host.
   copies remain local.
 - An NVIDIA GPU with a compatible driver is recommended. CPU execution remains
   supported when CUDA is unavailable.
-- CUDA validation is per physical host: Windows 11 and Ubuntu 24.04 are
+- CUDA validation is per physical host: Windows 11 and Ubuntu 26.04 are
   checked separately. A host without NVIDIA hardware remains supported in
   CPU-only mode; CI runners need not have a GPU.
 - Python 3.14 is the supported baseline for the current ML dependency set.
@@ -106,7 +106,7 @@ configuration-validation concern and is not included here.
 ## Acceptance criteria
 
 1. On Python 3.14, the core package installs and `python -m pytest -q` passes
-   on Ubuntu 24.04 and Windows 11.
+   on Ubuntu 26.04 and Windows 11.
 2. `curator --help` exits successfully on both operating systems.
 3. Tests verify default config discovery from the current working directory
    and relative-path resolution from the config file's directory.
@@ -118,7 +118,8 @@ configuration-validation concern and is not included here.
    exercise MediaPipe Tasks face detection on a synthetic image using the
    verified full-range model, and verify automatic CPU fallback when CUDA is
    unavailable.
-7. CI runs core tests and ML CPU smoke tests on Ubuntu and a Windows runner.
+7. CI runs core tests and ML CPU smoke tests on an Ubuntu 26.04 runner and a
+   Windows runner.
    A hosted Windows runner does not by itself satisfy the Windows 11
    acceptance criterion; a Windows 11 runtime check must be recorded
    separately.
