@@ -30,9 +30,12 @@ to that host.
    load `config.toml` from the current working directory.
 2. The configured source-photo directory, containing supported image formats.
 3. Optional local hardware capabilities: CUDA-capable NVIDIA GPU or CPU.
-4. The official MediaPipe full-range face-detector model. On first use, the
-   application downloads it over HTTPS, verifies its pinned SHA-256 digest,
-   and stores it in the user's local model cache. A valid cached copy is reused
+4. The official MediaPipe full-range face-detector model
+   `litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range`, revision
+   `6bc74b6a14695b84caafcfb763b14ee633f02f60`. On first use, the application
+   downloads `blaze_face_full_range.tflite` over HTTPS, verifies SHA-256
+   `3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b`, and
+   stores it in the user's local model cache. A valid cached copy is reused
    without a network request.
 
 Relative paths in the configuration are resolved from the directory containing
@@ -72,12 +75,14 @@ configuration-validation concern and is not included here.
 7. The README documents the optional GPU preflight (`nvidia-smi` and a
    PyTorch CUDA availability check), explains CPU fallback, and clarifies that
    `nvidia-smi` alone does not prove model inference works on CUDA.
-8. Face-model acquisition is local and reproducible: a versioned official
-   model URL and SHA-256 digest are pinned; the file is validated before use
-   and cached in the platform's user cache directory. A cache miss requires
-   network access and reports an actionable error if download or verification
-   fails; subsequent runs can use the valid cache offline. Source photos are
-   never sent to the model host.
+8. Face-model acquisition is local and reproducible: use the versioned URL
+   `https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range/resolve/6bc74b6a14695b84caafcfb763b14ee633f02f60/blaze_face_full_range.tflite`
+   and pinned SHA-256
+   `3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b`.
+   Validate the file before use and cache it in the platform's user cache
+   directory. A cache miss requires network access and reports an actionable
+   error if download or verification fails; subsequent runs can use the valid
+   cache offline. Source photos are never sent to the model host.
 
 ## Edge cases and errors
 
