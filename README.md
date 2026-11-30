@@ -29,6 +29,7 @@ Prerequisites:
 
 - Python 3.14 (the current ML dependency set is not yet compatible with Python
   3.15 while preserving the CLIP-IQA model)
+- Ubuntu 26.04 LTS on Linux, or Windows 11.
 - An NVIDIA GPU is optional; inference falls back to CPU when CUDA is unavailable.
 
 Install Python 3.14 first, then create a virtual environment. Python 3.15
@@ -178,10 +179,10 @@ Features still to bring over from `deep-bulk-image-filtering/` and `project-imag
 - [ ] Report progress, errors and cancellation through an interface-independent
       mechanism rather than printing directly from pipeline stages.
 - [ ] Complete Windows/Linux platform acceptance: run the documented checks on
-      physical Windows 11 and Ubuntu 24.04 hosts, and verify CUDA inference on
+      physical Windows 11 and Ubuntu 26.04 hosts, and verify CUDA inference on
       hosts where CUDA support is claimed. Setup docs, portable config, and
-      Ubuntu/Windows-runner CI are in place; hosted Windows CI is not evidence
-      of a physical Windows 11 run.
+      Ubuntu 26.04/Windows-runner CI are in place; hosted Windows CI is not
+      evidence of a physical Windows 11 run.
 - [ ] Document model-weight downloads and storage, and assess packaging and
       installation of the optional ML dependencies for end users.
 
