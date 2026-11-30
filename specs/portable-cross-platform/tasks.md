@@ -142,14 +142,13 @@ unchanged source SHA-256; the focused test and Ruff passed.
 - Hosted Windows results are recorded as Windows-runner evidence, not as a
   Windows 11 runtime test.
 
-**Status:** Complete for the original Ubuntu 24.04 target; the workflow must be
-re-run on `ubuntu-26.04` to satisfy the updated target.
+**Status:** Complete; user commits `a3016ab` and `c4822ed`.
 
 **Evidence:** GitHub Actions run
-`46368738387` passed all four Ubuntu 24.04 and `windows-latest` core and ML
-jobs. That run predates the Ubuntu 26.04 target and is historical only; record a
-new run after the workflow change. The hosted Windows result is runner evidence,
-not a physical Windows 11 runtime check.
+`46373139682` passed all four Ubuntu 26.04 and `windows-latest` core and ML
+jobs after the runner change. The earlier run `46368738387` used Ubuntu 24.04
+and is historical only. The hosted Windows result is runner evidence, not a
+physical Windows 11 runtime check.
 
 ### T5a — Migrating face detection to MediaPipe Tasks
 
@@ -199,15 +198,15 @@ must be narrowed to the verified Tasks API.
 
 **Dependencies:** T1, T2, T3, T4, and the CI foundation in T5.
 
-**Status:** Complete for the original Ubuntu 24.04 target; the ML smoke must be
-re-run on `ubuntu-26.04` to satisfy the updated target.
+**Status:** Complete; user commits `5683c7b`, `f153baa`, and `c4822ed`.
 
-**Evidence:** GitHub Actions run `46368738387` passed the real MediaPipe Tasks
-synthetic-image smoke on Ubuntu 24.04 and `windows-latest`. The Ubuntu job
-installed `libegl1` and `libgles2` before loading the native Tasks bindings.
-That CI result is historical only. Local Python 3.14 validation on Ubuntu 26.04.1
-passed 127 tests with one Windows-only skip; a later core-only run on the same
-host passed 126 tests with two skips.
+**Evidence:** GitHub Actions run `46373139682` passed the real MediaPipe Tasks
+synthetic-image smoke on Ubuntu 26.04 and `windows-latest` after the runner
+change. The Ubuntu job installed `libegl1` and `libgles2` before loading the
+native Tasks bindings. The earlier run `46368738387` used Ubuntu 24.04 and is
+historical only. Local Python 3.14 validation on Ubuntu 26.04.1 passed 127 tests
+with one Windows-only skip; a later core-only run on the same host passed 126
+tests with two skips.
 
 ### T6 — Documenting setup and support boundaries
 
