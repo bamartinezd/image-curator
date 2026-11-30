@@ -128,8 +128,8 @@ unchanged source SHA-256; the focused test and Ruff passed.
 
 **Work**
 
-- Run core installation, pytest, and `curator --help` on Ubuntu 24.04 and a
-  Windows runner.
+- Run core installation, pytest, and `curator --help` on an Ubuntu 26.04 runner
+  and a Windows runner.
 - Install optional ML dependencies in separate jobs and verify imports, CPU
   fallback, and the existing MediaPipe API.
 - Use synthetic test inputs only; CI must not access personal photo folders or
@@ -142,12 +142,14 @@ unchanged source SHA-256; the focused test and Ruff passed.
 - Hosted Windows results are recorded as Windows-runner evidence, not as a
   Windows 11 runtime test.
 
-**Status:** Complete; the user committed the workflow as `a3016ab`.
+**Status:** Complete for the original Ubuntu 24.04 target; the workflow must be
+re-run on `ubuntu-26.04` to satisfy the updated target.
 
 **Evidence:** GitHub Actions run
 `46368738387` passed all four Ubuntu 24.04 and `windows-latest` core and ML
-jobs. The hosted Windows result is runner evidence, not a physical Windows 11
-runtime check.
+jobs. That run predates the Ubuntu 26.04 target and is historical only; record a
+new run after the workflow change. The hosted Windows result is runner evidence,
+not a physical Windows 11 runtime check.
 
 ### T5a — Migrating face detection to MediaPipe Tasks
 
@@ -183,7 +185,8 @@ must be narrowed to the verified Tasks API.
 **Acceptance**
 
 - A verified full-range model works through MediaPipe Tasks on Python 3.14 on
-  Ubuntu and Windows; the synthetic blank-image smoke reports no faces.
+  the Ubuntu 26.04 runner and the Windows runner; the synthetic blank-image
+  smoke reports no faces.
 - Unit tests cover digest verification, corrupted cache rejection, valid cache
   reuse without a network request, platform cache paths, and explicit failure
   on download errors.
@@ -196,12 +199,15 @@ must be narrowed to the verified Tasks API.
 
 **Dependencies:** T1, T2, T3, T4, and the CI foundation in T5.
 
-**Status:** Complete; user commits `5683c7b` and `f153baa`.
+**Status:** Complete for the original Ubuntu 24.04 target; the ML smoke must be
+re-run on `ubuntu-26.04` to satisfy the updated target.
 
 **Evidence:** GitHub Actions run `46368738387` passed the real MediaPipe Tasks
 synthetic-image smoke on Ubuntu 24.04 and `windows-latest`. The Ubuntu job
 installed `libegl1` and `libgles2` before loading the native Tasks bindings.
-Local Python 3.14 validation passed 127 tests with one Windows-only skip.
+That CI result is historical only. Local Python 3.14 validation on Ubuntu 26.04.1
+passed 127 tests with one Windows-only skip; a later core-only run on the same
+host passed 126 tests with two skips.
 
 ### T6 — Documenting setup and support boundaries
 
@@ -212,7 +218,8 @@ pass).
 
 **Work**
 
-- Document Python 3.14 setup for Windows and Linux.
+- Document Python 3.14 setup for Windows and Linux, naming Ubuntu 26.04 as the
+  supported Linux target.
 - Explain the portable config-copy procedure and CPU fallback.
 - Include `nvidia-smi` and PyTorch CUDA availability commands. Explain that
   `nvidia-smi` reports GPU/driver visibility, not proof of PyTorch model
@@ -247,10 +254,12 @@ reuse behavior. CI evidence is recorded under T5 and T5a.
 
 **Work**
 
-- On physical Windows 11 and Ubuntu 24.04 hosts with Python 3.14, run
+- On physical Windows 11 and Ubuntu 26.04 hosts with Python 3.14, run
   `nvidia-smi` and record whether a GPU is detected.
 - Run the core tests and CLI smoke check and verify native config paths on
-  Windows 11. Ubuntu 24.04 CI covers its core package and CLI checks.
+  Windows 11. Ubuntu 26.04 CI covers its core package and CLI checks. Record the
+  already-completed core run on the Ubuntu 26.04.1 host as partial Linux
+  evidence; full acceptance still requires the recorded preflight and commands.
 - If a physical host has no GPU or `nvidia-smi` is unavailable, record it as
   CPU-only; this does not block CPU support.
 
@@ -274,8 +283,10 @@ reuse behavior. CI evidence is recorded under T5 and T5a.
   one existing-model inference using a synthetic image and a small batch.
 - Keep downloaded model weights and all outputs in their configured local
   locations; do not use personal photos.
-- The current Ubuntu 26 host can provide supplemental Linux GPU evidence, but
-  it does not replace a physical Ubuntu 24.04 run.
+- The current Ubuntu 26.04.1 host is an Ubuntu target host; its `nvidia-smi`
+  preflight is valid Linux evidence, but CUDA support still requires
+  `torch.cuda.is_available()` and a real model inference. It does not replace a
+  physical Windows 11 check.
 
 **Acceptance**
 
@@ -284,9 +295,10 @@ reuse behavior. CI evidence is recorded under T5 and T5a.
 - Keep CPU support independent of this check. Do not claim GPU validation
   without a successful hardware run.
 
-**Available hardware evidence:** `nvidia-smi` reports an NVIDIA RTX A1000
-Laptop GPU with 4 GiB VRAM, driver 595.99.02, and CUDA driver capability 13.2.
-PyTorch CUDA availability and model inference remain unverified.
+**Available hardware evidence:** On Ubuntu 26.04.1, `nvidia-smi` reports an NVIDIA
+RTX A1000 Laptop GPU with 4 GiB VRAM, driver 595.99.02, and CUDA driver
+capability 13.2. PyTorch CUDA availability and model inference remain
+unverified.
 
 ## Dependencies
 
