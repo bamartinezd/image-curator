@@ -162,8 +162,13 @@ must be narrowed to the verified Tasks API.
 
 **Work**
 
-- Identify and pin the versioned official full-range TFLite model URL and its
-  SHA-256 digest.
+- Use the pinned full-range TFLite artifact
+  `litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range`, revision
+  `6bc74b6a14695b84caafcfb763b14ee633f02f60`, file
+  `blaze_face_full_range.tflite`, URL
+  `https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range/resolve/6bc74b6a14695b84caafcfb763b14ee633f02f60/blaze_face_full_range.tflite`,
+  SHA-256
+  `3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b`.
 - Download with the standard library only when the model is absent; validate
   the digest before atomically placing it in the platform-specific user cache.
 - Reuse a valid cache offline and fail clearly on download or digest errors.
@@ -179,7 +184,8 @@ must be narrowed to the verified Tasks API.
 - A verified full-range model works through MediaPipe Tasks on Python 3.14 on
   Ubuntu and Windows; the synthetic blank-image smoke reports no faces.
 - Unit tests cover digest verification, corrupted cache rejection, valid cache
-  reuse without a network request, and explicit failure on download errors.
+  reuse without a network request, platform cache paths, and explicit failure
+  on download errors.
 - A model setup failure aborts face-ranking setup with an actionable error
   instead of marking every photo as face-free.
 - No photo bytes leave the machine, and no model artifact is committed to the
