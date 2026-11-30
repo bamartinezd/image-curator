@@ -4,8 +4,10 @@
 
 Run the existing image-curation CLI and pipeline locally on Windows 11 and
 Ubuntu 24.04, using the same processing behavior and project data contract on
-both systems. The application must not depend on a cloud service or on the
-developer's machine.
+both systems. Photo processing must not depend on a cloud service or on the
+developer's machine. The sole network exception is a one-time retrieval of the
+pinned face-detector model when it is not already cached; no photo data is sent
+to that host.
 
 ## Users and operating context
 
@@ -28,6 +30,10 @@ developer's machine.
    load `config.toml` from the current working directory.
 2. The configured source-photo directory, containing supported image formats.
 3. Optional local hardware capabilities: CUDA-capable NVIDIA GPU or CPU.
+4. The official MediaPipe full-range face-detector model. On first use, the
+   application downloads it over HTTPS, verifies its pinned SHA-256 digest,
+   and stores it in the user's local model cache. A valid cached copy is reused
+   without a network request.
 
 Relative paths in the configuration are resolved from the directory containing
 that configuration file. Native absolute paths are accepted. A Windows drive
@@ -39,6 +45,8 @@ configuration error rather than being interpreted as a path on that system.
 - SQLite processing state at the configured database path.
 - Reports and generated thumbnails at the configured reports path.
 - Selected-photo copies at the configured output path.
+- The verified face-detector model in the user's local model cache, outside
+  the repository and photo source directory.
 - CLI status, progress, and errors through the existing CLI interface.
 
 For this feature's read-only acceptance test, source and output paths must be
@@ -51,8 +59,11 @@ configuration-validation concern and is not included here.
    on both target operating systems.
 2. With source and output paths configured separately, the pipeline must not
    modify, move, or delete source files.
-3. The existing NIMA, MUSIQ, CLIP-IQA, and face-detection behavior is
-   preserved. This feature does not replace models or alter scoring rules.
+3. The existing NIMA, MUSIQ, and CLIP-IQA models and scoring rules are
+   preserved. Face detection migrates from the removed MediaPipe Solutions API
+   to MediaPipe Tasks on Python 3.14, using the official full-range detector
+   and preserving the existing confidence threshold, face count, and maximum
+   face-area outputs used by ranking.
 4. CUDA is used when requested and available; automatic device selection falls
    back to CPU when CUDA is unavailable.
 5. Local config files are not overwritten by setup instructions. A portable
@@ -61,6 +72,12 @@ configuration-validation concern and is not included here.
 7. The README documents the optional GPU preflight (`nvidia-smi` and a
    PyTorch CUDA availability check), explains CPU fallback, and clarifies that
    `nvidia-smi` alone does not prove model inference works on CUDA.
+8. Face-model acquisition is local and reproducible: a versioned official
+   model URL and SHA-256 digest are pinned; the file is validated before use
+   and cached in the platform's user cache directory. A cache miss requires
+   network access and reports an actionable error if download or verification
+   fails; subsequent runs can use the valid cache offline. Source photos are
+   never sent to the model host.
 
 ## Edge cases and errors
 
@@ -73,6 +90,13 @@ configuration-validation concern and is not included here.
 - `nvidia-smi` is missing or reports no NVIDIA GPU: record the host as
   CPU-only; do not claim CUDA validation for that host.
 - A local `config.toml` already exists: setup instructions must preserve it.
+- The face-model cache is absent and the model host is unreachable: report a
+  clear error explaining that the first face-detection run needs network
+  access; do not silently mark photos as having no faces.
+- The cached face model has an invalid SHA-256 digest: reject it and report a
+  clear error rather than running inference with an unverified asset.
+- The face model is already cached and valid: face detection must work without
+  network access.
 
 ## Acceptance criteria
 
@@ -85,9 +109,10 @@ configuration-validation concern and is not included here.
    `ValueError`; on Windows, native absolute paths remain usable.
 5. A source-file checksum is unchanged after an indexing/processing smoke test
    configured with a separate output directory.
-6. With ML dependencies installed, CPU smoke tests import the existing ML
-   stack, exercise the current MediaPipe face-detection API, and verify
-   automatic CPU fallback when CUDA is unavailable.
+6. With ML dependencies installed, CPU smoke tests import the ML stack,
+   exercise MediaPipe Tasks face detection on a synthetic image using the
+   verified full-range model, and verify automatic CPU fallback when CUDA is
+   unavailable.
 7. CI runs core tests and ML CPU smoke tests on Ubuntu and a Windows runner.
    A hosted Windows runner does not by itself satisfy the Windows 11
    acceptance criterion; a Windows 11 runtime check must be recorded
@@ -100,12 +125,19 @@ configuration-validation concern and is not included here.
    following `AGENTS.md` and the README. If no GPU is present, record CPU-only
    validation instead. Passing `nvidia-smi` alone or CPU tests is not evidence
    of CUDA inference.
+10. Tests verify the face-model SHA-256 check, cache reuse, and actionable
+    failure when the model cannot be downloaded or does not match the pinned
+    digest.
 
 ## Out of scope
 
 - Desktop, Android, web, or server interfaces.
-- Cloud processing, remote model hosting, or user accounts.
-- Replacing ML models or changing model scores and ranking behavior.
+- Cloud processing, remote inference, or user accounts. Retrieval of the
+  pinned static face-detector model is permitted as specified above.
+- Replacing NIMA, MUSIQ, or CLIP-IQA models, or changing scoring and ranking
+  rules. The face-detector API migration and its equivalent full-range model
+  are in scope because Python 3.14 MediaPipe no longer exposes the legacy
+  Solutions API.
 - Database schema redesign, new pipeline stages, and new image categories.
 - Source/output overlap validation.
 - The other TODOs currently listed in `README.md`. Each remains backlog and
