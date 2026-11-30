@@ -1,0 +1,87 @@
+# image-curator configuration
+# All paths use forward slashes or escaped backslashes for Windows.
+
+[paths]
+# Source folder — TREATED AS READ-ONLY by the pipeline.
+source = "C:/Users/Manager/Pictures/Base"
+
+# Where copies of selected photos go (created if missing).
+output = "C:/Users/Manager/Pictures/Curated"
+
+# SQLite database path (relative to repo root or absolute).
+database = "data/curator.db"
+
+# Where HTML reports are written.
+reports = "reports"
+
+# Image extensions considered for indexing.
+extensions = [".jpg", ".jpeg", ".png", ".heic", ".heif", ".tif", ".tiff", ".webp", ".dng"]
+
+
+[buckets.instagram]
+# Vertical photos for Instagram feed/stories.
+orientation = "portrait"
+# Aspect ratios accepted, with a tolerance window.
+# 4:5 = 0.80, 9:16 = 0.5625, 1:1 = 1.00
+target_aspect_ratios = [0.80, 0.5625, 1.00]
+aspect_ratio_tolerance = 0.05
+# Minimum dimension on the short side (Instagram displays at 1080 px wide).
+min_short_side = 1080
+
+
+[buckets.wallpaper]
+# Horizontal photos for 4K screens.
+orientation = "landscape"
+# 16:9 = 1.7778. Allow 21:9 (2.3333) optionally.
+target_aspect_ratios = [1.7778, 2.3333]
+aspect_ratio_tolerance = 0.05
+# Native 4K minimum.
+min_long_side = 3840
+min_short_side = 2160
+
+
+[dedup]
+# Hamming distance threshold for perceptual hash equality.
+# 0  = identical, 5  = near-identical, 10 = same scene different framing.
+phash_max_distance = 5
+# Time gap (seconds) between EXIF timestamps to consider photos part of the same burst.
+burst_max_seconds = 4
+
+
+[scoring]
+# Models to run. All three is recommended (each catches different failure modes).
+# Removing any speeds up scoring linearly.
+models = ["nima", "musiq", "clipiqa"]
+
+# Device for inference. "auto" picks cuda if available, else cpu.
+device = "auto"
+
+# Batch size for ML inference. Tune to fit GPU VRAM.
+# RTX A1000 4GB: 4–8 works for NIMA, 1–2 for MUSIQ at native res.
+batch_size = 4
+
+# Weights for the composite score (must sum to 1.0).
+# Aesthetic models capture "good photo" perception; technical penalizes blur/noise.
+# NOTE: this sub-table must come last in [scoring] — TOML has no way to "exit"
+# back to the parent table, so any keys after this header would be parsed as
+# scoring.weights.* (which broke things previously).
+[scoring.weights]
+nima_aesthetic = 0.35
+musiq          = 0.30
+clipiqa        = 0.25
+nima_technical = 0.10
+
+
+[ranking]
+# How many photos to surface in the final output per bucket.
+top_n = 50
+
+# For wallpapers, photos with prominent faces are usually undesirable.
+# Set max_face_area_ratio to filter them out.
+# 0.0 = no faces allowed, 0.05 = small incidental faces ok, 1.0 = no filter.
+[ranking.wallpaper]
+max_face_area_ratio = 0.05
+
+# For Instagram, faces are usually a positive signal (personal photos).
+[ranking.instagram]
+face_score_boost = 0.0  # additive bonus to composite score per detected face (capped at +0.20)
