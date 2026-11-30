@@ -7,8 +7,9 @@ Functions:
   - hamming(a, b):      Hamming distance between two equal-length hex hash strings.
   - hex_to_int(h):      Parse a 16-char hex hash to a 64-bit int (for vectorized comparisons).
 
-All hash strings are 16-char lowercase hex (64 bits) to keep DB rows small and
-enable fast XOR + popcount on numpy uint64 arrays.
+SHA-256 digests are 64-character lowercase hex strings. Perceptual hashes are
+16-character lowercase hex strings to keep DB rows small and enable fast XOR +
+popcount on numpy uint64 arrays.
 """
 
 from __future__ import annotations
