@@ -62,7 +62,6 @@ uncommitted.
 - Relative paths resolve from the config file directory.
 - Windows paths fail clearly on non-Windows systems; native absolute paths
   remain usable on Windows.
-- Setup never overwrites an existing local config.
 
 ### T3 — Adding configuration and core regression tests
 
@@ -145,6 +144,8 @@ uncommitted.
 **Acceptance**
 
 - Instructions do not overwrite an existing `config.toml`.
+- Explain that platform-specific absolute paths in an existing config may need
+  editing when moving that config between Windows and Linux.
 - The GPU preflight instructions are useful on Windows and Linux and do not
   present CUDA as required for CPU-only hosts.
 - Python, OS, and hardware claims match verified evidence.
