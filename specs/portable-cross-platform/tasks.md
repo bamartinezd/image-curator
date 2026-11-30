@@ -1,22 +1,16 @@
 # Tasks: Cross-platform local image curation
 
-## Status
-
-Draft for user review. Approve and manually commit this file before treating
-any implementation task below as authorized. The user makes each
-implementation commit manually.
-
 ## Worktree note
 
 Implementation changes were made before these SDD artifacts and are currently
 uncommitted on the feature branch. The file lists below identify where they
-appear; their presence does not mean a task is complete. After approval and
-commit of this file, review each task's diff and checks, stage only that task's
-files, and commit one completed task at a time.
+appear; their presence does not mean a task is complete. Review each task's
+diff and checks, stage only that task's files, and commit one completed task
+at a time.
 
 ## Task order
 
-### T1 — Constraining the Python and ML dependency matrix
+### T1 — Updating Python and package dependency constraints
 
 **Requirements:** Spec 1, 6; Plan runtime strategy.
 
@@ -25,6 +19,9 @@ files, and commit one completed task at a time.
 **Work**
 
 - Set the supported Python range to 3.14.
+- Use standard-library `tomllib`; remove the obsolete `tomli` fallback.
+- Remove PyExifTool and ExifRead after confirming they are unused by project
+  code and tests.
 - Bound Torch and torchvision to versions compatible with the existing
   `setuptools<70` CLIP-IQA constraint.
 - Keep the existing model stack and MediaPipe API constraints.
@@ -33,6 +30,8 @@ files, and commit one completed task at a time.
 **Acceptance**
 
 - Project metadata accepts Python 3.14 and rejects unsupported Python 3.15.
+- No project code or tests import or invoke PyExifTool/ExifRead; setup docs do
+  not require an external ExifTool binary.
 - `python -m pip install --dry-run -e ".[dev,ml]"` resolves on Python 3.14
   Linux without changing models.
 - Report the resolved versions; do not describe dry-run resolution as a
@@ -135,8 +134,10 @@ uncommitted.
 **Work**
 
 - Document Python 3.14 setup for Windows and Linux.
-- Explain the portable config-copy procedure, CPU fallback, and NVIDIA driver
-  expectations.
+- Explain the portable config-copy procedure and CPU fallback.
+- Include `nvidia-smi` and PyTorch CUDA availability commands. Explain that
+  `nvidia-smi` reports GPU/driver visibility, not proof of PyTorch model
+  inference; keep CUDA optional and CPU supported.
 - Keep the overall cross-platform TODO open until platform acceptance checks
   are complete; mark config-relative path handling complete once its tests
   pass.
@@ -144,41 +145,47 @@ uncommitted.
 **Acceptance**
 
 - Instructions do not overwrite an existing `config.toml`.
+- The GPU preflight instructions are useful on Windows and Linux and do not
+  present CUDA as required for CPU-only hosts.
 - Python, OS, and hardware claims match verified evidence.
 
-### T7 — Running the Windows 11 acceptance check
+### T7 — Running physical OS acceptance checks
 
-**Requirements:** Spec 1, 2, 3, 4, 7.
+**Requirements:** Spec 1, 2, 3, 4, 9.
 
 **Files:** No planned code changes; record the result in the task/PR review.
 
 **Work**
 
-- On a real Windows 11 environment with Python 3.14, install the core
-  dependencies, run the core tests and CLI smoke check, and verify native
-  config paths.
+- On physical Windows 11 and Ubuntu 24.04 hosts with Python 3.14, run
+  `nvidia-smi` and record whether a GPU is detected.
+- Run the core tests and CLI smoke check and verify native config paths on
+  Windows 11. Ubuntu 24.04 CI covers its core package and CLI checks.
+- If a physical host has no GPU or `nvidia-smi` is unavailable, record it as
+  CPU-only; this does not block CPU support.
 
 **Acceptance**
 
-- Record OS build, Python version, commands, and results.
-- If unavailable, leave this acceptance criterion and the cross-platform TODO
-  explicitly open; do not infer it from hosted Windows CI.
+- Record OS build, Python version, `nvidia-smi` output or absence, commands,
+  and results separately per physical OS.
+- If a physical Windows 11 check is unavailable, leave that criterion and the
+  cross-platform TODO open; do not infer it from hosted Windows CI.
 
 ### T8 — Verifying optional CUDA inference
 
-**Requirements:** Spec 8; Plan runtime strategy.
+**Requirements:** Spec 6, 9; Plan runtime strategy and per-host preflight.
 
 **Files:** No planned code changes unless the test exposes a defect.
 
 **Work**
 
-- On the current Linux host, install the compatible ML stack and verify
-  `torch.cuda.is_available()` plus one existing-model inference using a
-  synthetic image and a small batch.
+- On each physical target host where `nvidia-smi` detects an NVIDIA GPU,
+  install the compatible ML stack and verify `torch.cuda.is_available()` plus
+  one existing-model inference using a synthetic image and a small batch.
 - Keep downloaded model weights and all outputs in their configured local
   locations; do not use personal photos.
-- Treat this run as supplemental hardware evidence: the host is Ubuntu 26, not
-  the Ubuntu 24.04 acceptance environment.
+- The current Ubuntu 26 host can provide supplemental Linux GPU evidence, but
+  it does not replace a physical Ubuntu 24.04 run.
 
 **Acceptance**
 
@@ -200,7 +207,7 @@ PyTorch CUDA availability and model inference remain unverified.
 - T6 depends on T1, T2, and T5 so documentation reflects the final support
   matrix and workflow.
 - T7 depends on T1, T2, T3, and T4.
-- T8 depends on T1.
+- T8 depends on T1 and T7.
 
 ## Existing validation snapshot
 
