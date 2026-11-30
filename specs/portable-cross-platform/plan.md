@@ -81,7 +81,7 @@ library, local config, generated reports, or output folders.
 The jobs cover:
 
 1. Core dependency installation, full pytest suite, and `curator --help` on
-   Ubuntu 24.04 and a Windows runner.
+   an Ubuntu 26.04 runner and a Windows runner.
 2. Optional ML dependency installation and CPU smoke tests on both runner
    types, including device fallback and MediaPipe Tasks face detection on a
    synthetic image. The test validates the real pinned model download/cache
@@ -89,12 +89,12 @@ The jobs cover:
 
 The hosted Windows runner is automation evidence, not proof of Windows 11.
 CI runners need not have NVIDIA hardware. On each physical Windows 11 and
-Ubuntu 24.04 host, record the GPU preflight according to `AGENTS.md`. If an
+Ubuntu 26.04 host, record the GPU preflight according to `AGENTS.md`. If an
 NVIDIA GPU is detected, verify PyTorch CUDA availability and a real model
 inference before claiming CUDA support for that platform. A host without
-NVIDIA hardware is validated as CPU-only. The Linux `nvidia-smi` output already
-provided is from Ubuntu 26 and is supplemental; it is not evidence for Ubuntu
-24.04 or for PyTorch inference.
+NVIDIA hardware is validated as CPU-only. The current Linux host is Ubuntu
+26.04.1; its `nvidia-smi` output is relevant to the Linux target, but driver
+visibility alone is not evidence for PyTorch CUDA availability or inference.
 
 ## Documentation
 
@@ -129,16 +129,21 @@ committed manually by the user.
 
 ## Known limitations and risks
 
-- Local Python 3.14 Linux validation, including the ML stack and model runtime,
-  passed 127 tests with one expected Windows-only skip.
+- Local Python 3.14 validation on Ubuntu 26.04.1, including the ML stack and
+  model runtime, previously passed 127 tests with one expected Windows-only
+  skip. A later core-only run on the same host passed 126 tests with two skips
+  (Windows-native path and optional MediaPipe smoke without the ML extra).
 - GitHub Actions run `46368738387` passed all four core and ML jobs on Ubuntu
   24.04 and `windows-latest`, including MediaPipe Tasks inference with the
   pinned model and the synthetic blank-image smoke. The Ubuntu ML job installs
-  `libegl1` and `libgles2` for the Tasks native bindings.
+  `libegl1` and `libgles2` for the Tasks native bindings. That run predates the
+  Ubuntu 26.04 target and is historical only; CI must be re-run on
+  `ubuntu-26.04` after the workflow change.
 - The hosted Windows result is not an actual Windows 11 runtime check.
-- The current host's `nvidia-smi` reports an RTX A1000 Laptop GPU with 4 GiB
-  VRAM, driver 595.99.02, and CUDA driver capability 13.2. PyTorch CUDA and
-  model inference have not been verified; the host runs Ubuntu 26, not 24.04.
+- The current Ubuntu 26.04.1 host's `nvidia-smi` reports an RTX A1000 Laptop
+  GPU with 4 GiB VRAM, driver 595.99.02, and CUDA driver capability 13.2.
+  PyTorch CUDA and model inference have not been verified; driver visibility
+  alone is not evidence for a CUDA support claim.
 - ML dependencies are large; use CI for ML CPU validation unless a local
   runtime installation is explicitly requested. The model-backed CI smoke will
   require a one-time network download of the pinned detector artifact.
