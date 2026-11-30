@@ -63,7 +63,7 @@ def test_8k_landscape_16x9_goes_to_wallpaper():
 
 def test_4k_landscape_below_min_short_side_rejects():
     # 5120x1440 (32:9 ultrawide) — long side ok, short side too small for wallpaper.
-    bucket, reasons = decide_bucket(
+    bucket, _ = decide_bucket(
         width=5120, height=1440, aspect_ratio=5120/1440,
         instagram=IG, wallpaper=WP,
     )
@@ -97,7 +97,7 @@ def test_square_1080x1080_goes_to_instagram_1x1():
 
 def test_undersized_portrait_rejects():
     bucket, reasons = decide_bucket(
-        width=600, height=800, aspect_ratio=600/800,
+        width=600, height=750, aspect_ratio=600/750,
         instagram=IG, wallpaper=WP,
     )
     assert bucket == "reject"
