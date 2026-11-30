@@ -238,7 +238,7 @@ pass).
   present CUDA as required for CPU-only hosts.
 - Python, OS, and hardware claims match verified evidence.
 
-**Status:** Complete; awaiting the user's manual commit.
+**Status:** Complete; user commit `c89e8fb`.
 
 **Evidence:** README documents Python 3.14 setup, config copying without
 overwriting an existing config, cross-OS absolute-path edits, CPU fallback,
@@ -255,10 +255,9 @@ reuse behavior. CI evidence is recorded under T5 and T5a.
 
 - On physical Windows 11 and Ubuntu 26.04 hosts with Python 3.14, run
   `nvidia-smi` and record whether a GPU is detected.
-- Run the core tests and CLI smoke check and verify native config paths on
-  Windows 11. Ubuntu 26.04 CI covers its core package and CLI checks. Record the
-  already-completed core run on the Ubuntu 26.04.1 host as partial Linux
-  evidence; full acceptance still requires the recorded preflight and commands.
+- Run the core tests and CLI smoke check on each physical host; verify native
+  config paths on Windows 11. Ubuntu 26.04 CI is additional automation
+  evidence, not a substitute for the physical host record.
 - If a physical host has no GPU or `nvidia-smi` is unavailable, record it as
   CPU-only; this does not block CPU support.
 
@@ -266,8 +265,7 @@ reuse behavior. CI evidence is recorded under T5 and T5a.
 
 - Record OS build, Python version, `nvidia-smi` output or absence, commands,
   and results separately per physical OS.
-- If a physical Windows 11 check is unavailable, leave that criterion and the
-  cross-platform TODO open; do not infer it from hosted Windows CI.
+- Do not infer physical Windows 11 acceptance from hosted Windows CI.
 
 ### T8 — Verifying optional CUDA inference
 
@@ -285,7 +283,7 @@ reuse behavior. CI evidence is recorded under T5 and T5a.
 - The current Ubuntu 26.04.1 host is an Ubuntu target host; its `nvidia-smi`
   preflight is valid Linux evidence, but CUDA support still requires
   `torch.cuda.is_available()` and a real model inference. It does not replace a
-  physical Windows 11 check.
+  separate physical Windows 11 check; record each host independently.
 
 **Acceptance**
 
@@ -294,7 +292,7 @@ reuse behavior. CI evidence is recorded under T5 and T5a.
 - Keep CPU support independent of this check. Do not claim GPU validation
   without a successful hardware run.
 
-**Status:** Complete for Ubuntu 26.04.1. Windows 11 CUDA remains pending.
+**Status:** Complete for Ubuntu 26.04.1 and Windows 11.
 
 **Available hardware evidence:** On Ubuntu 26.04.1 with Python 3.14.4,
 `nvidia-smi` reports an NVIDIA RTX A1000 Laptop GPU with 4 GiB VRAM, driver
@@ -305,6 +303,13 @@ synthetic 2×3×224×224 batch returned scores `[4.126, 4.045]` in 0.167 s with
 247.7 MiB peak VRAM. Weights are cached under `.opencode-envs/torch-home`
 outside the repository; no personal photos were used.
 
+On physical Windows 11 Pro build 26300 with Python 3.14.10, `nvidia-smi`
+reports an NVIDIA RTX A1000 Laptop GPU with 4 GiB VRAM and driver 610.60.
+Torch 2.12.1+cu130 (CUDA 13.0), torchvision 0.27.1+cu130, and pyiqa 0.1.17
+reported `torch.cuda.is_available() == True`. NIMA inference on a synthetic
+1×3×224×224 tensor returned score `4.067` with 231.3 MiB peak VRAM. The model
+weight is cached outside the repository; no personal photos were used.
+
 ## Physical acceptance record
 
 Record T7 and T8 per physical host here. CI runners are automation evidence
@@ -312,13 +317,21 @@ only; they do not complete a physical OS check.
 
 ### Windows 11
 
-- OS build (`winver`): pending
-- Python (`py -3.14 --version`): pending
-- `nvidia-smi`: pending or unavailable
-- Core suite (`python -m pytest -q`) and `curator --help`: pending
-- Native absolute-path config test (`python -m pytest -q tests/test_config_paths.py`): pending
-- CUDA `torch.cuda.is_available()` and a real model inference on a synthetic
-  image: pending if an NVIDIA GPU is present
+- OS build (`systeminfo`): Windows 11 Pro, build 26300; Dell Precision 5570,
+  x64, verified 2026-11-30
+- Python (`py -3.14 --version`): 3.14.10; the previous Python 3.12 runtime
+  was uninstalled on 2026-11-30
+- `nvidia-smi`: NVIDIA RTX A1000 Laptop GPU, 4 GiB VRAM, driver 610.60,
+  CUDA UMD 13.3
+- Core suite (`python -m pytest -q`) on Python 3.14.10: 126 passed, 2 skipped
+  (Windows-inapplicable path cases); `curator --help` and Ruff passed.
+- Native absolute-path config test (`python -m pytest -q tests/test_config_paths.py`):
+  2 passed, 2 Windows-inapplicable cases skipped, on Python 3.14.10
+- CUDA `torch.cuda.is_available()` and real model inference on a synthetic
+  tensor: passed on Python 3.14.10 with Torch 2.12.1+cu130; see T8 evidence.
+
+**T7 status:** Complete. Physical Windows 11 core acceptance checks passed on
+Python 3.14.10; CUDA inference is tracked separately under T8.
 
 ### Ubuntu 26.04.1
 
@@ -331,8 +344,8 @@ only; they do not complete a physical OS check.
 - Windows-native path test: not applicable on this Linux host
 - CUDA: verified 2026-11-30. Torch 2.12.1+cu130 reported
   `cuda.is_available() == True`; a real NIMA inference on a synthetic
-  2×3×224×224 batch succeeded (247.7 MiB peak VRAM). This completes T8 on this
-  host; Windows 11 CUDA remains pending.
+  2×3×224×224 batch succeeded (247.7 MiB peak VRAM). This completes Ubuntu T8
+  evidence; Windows 11 evidence is recorded above.
 
 Preflight on each host with an NVIDIA GPU:
 
@@ -340,8 +353,9 @@ Preflight on each host with an NVIDIA GPU:
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
-Do not mark T7 or T8 complete until the Windows 11 row is filled and a real
-CUDA inference is verified on every host where CUDA support is claimed.
+T7 and T8 are complete for the recorded target hosts. Physical host evidence
+is separate from CI evidence; CUDA is claimed only for hosts with a successful
+hardware inference recorded above.
 
 ## Dependencies
 

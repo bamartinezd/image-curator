@@ -139,13 +139,17 @@ committed manually by the user.
   Ubuntu ML job installs `libegl1` and `libgles2` for the Tasks native bindings.
 - The earlier run `46368738387` on Ubuntu 24.04 remains historical evidence and
   does not satisfy the current Ubuntu 26.04 target.
-- The hosted Windows result is not an actual Windows 11 runtime check.
+- The hosted Windows result remains CI evidence only; separate physical
+  Windows 11 checks were completed on Python 3.14.10 and are recorded in
+  `tasks.md`.
 - The current Ubuntu 26.04.1 host's `nvidia-smi` reports an RTX A1000 Laptop
   GPU with 4 GiB VRAM, driver 595.99.02, and CUDA driver capability 13.2.
   PyTorch CUDA and model inference were verified on this host: Torch
   2.12.1+cu130 reported `cuda.is_available() == True` and a real NIMA inference
   on a synthetic 2-image batch succeeded with 247.7 MiB peak VRAM. CUDA support
-  is therefore claimed for Ubuntu 26.04.1 only; Windows 11 remains pending.
+  was also verified on physical Windows 11 Pro build 26300 with Python 3.14.10,
+  Torch 2.12.1+cu130, and an RTX A1000 Laptop GPU. See `tasks.md` for inference
+  results and per-host validation.
 - ML dependencies are large; use CI for ML CPU validation unless a local
   runtime installation is explicitly requested. The model-backed CI smoke will
   require a one-time network download of the pinned detector artifact.
