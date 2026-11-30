@@ -155,8 +155,9 @@ face-detection smoke failed because `mediapipe` no longer exports
 
 **Requirements:** Spec 3, 6, 8, 10; Plan model assets and runtime strategy.
 
-**Files:** `src/image_curator/pipeline/stage5_rank.py`; add a small model-asset
-helper under `src/image_curator/core/`; add focused helper tests; update
+**Files:** `.github/workflows/tests.yml`,
+`src/image_curator/pipeline/stage5_rank.py`; add a small model-asset helper
+under `src/image_curator/core/`; add focused helper tests; update
 `tests/test_ml_smoke.py`. Change `pyproject.toml` only if dependency metadata
 must be narrowed to the verified Tasks API.
 
@@ -175,6 +176,8 @@ must be narrowed to the verified Tasks API.
   Ensure model setup errors are not converted into “no faces” results.
 - Use MediaPipe Tasks image mode with the existing 0.5 minimum confidence and
   preserve the face-count and maximum-face-area-ratio contract.
+- Install the Linux native runtime library `libgles2` in the ML CI job because
+  MediaPipe Tasks loads `libGLESv2.so.2`.
 - Keep unit tests network-independent by substituting model bytes; keep the
   CI smoke test synthetic and exercise the real model/cache path on both OS
   runners.
@@ -188,6 +191,8 @@ must be narrowed to the verified Tasks API.
   on download errors.
 - A model setup failure aborts face-ranking setup with an actionable error
   instead of marking every photo as face-free.
+- The Ubuntu ML smoke job has the native library required to load MediaPipe
+  Tasks' C bindings.
 - No photo bytes leave the machine, and no model artifact is committed to the
   repository or written under the source/output directories.
 
