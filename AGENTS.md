@@ -46,5 +46,14 @@ been committed; when asked to stage, stage only the explicitly named files.
 - The ML dependencies are large. Do not claim ML runtime or GPU validation from
   dependency resolution alone; report clearly which platform and hardware were
   actually tested.
+- Before claiming CUDA support for a physical host, run `nvidia-smi` there and
+  record whether an NVIDIA GPU and driver are detected. If detected, also
+  verify `torch.cuda.is_available()` and a real model inference; the CUDA
+  version reported by `nvidia-smi` alone does not prove PyTorch CUDA support.
+  If no GPU is present, record CPU-only validation instead.
+- GitHub-hosted CI runners need not have NVIDIA hardware. CI should exercise
+  CPU fallback; GPU preflight and inference are physical-host checks.
+- Keep the user-facing `nvidia-smi` and PyTorch preflight instructions in the
+  README, and keep feature-specific acceptance criteria concise.
 - Cross-platform support is not complete until Windows and Linux CI pass.
   Report physical Windows/GPU checks separately from hosted CI results.
