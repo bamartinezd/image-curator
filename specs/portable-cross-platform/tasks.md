@@ -294,10 +294,16 @@ reuse behavior. CI evidence is recorded under T5 and T5a.
 - Keep CPU support independent of this check. Do not claim GPU validation
   without a successful hardware run.
 
-**Available hardware evidence:** On Ubuntu 26.04.1, `nvidia-smi` reports an NVIDIA
-RTX A1000 Laptop GPU with 4 GiB VRAM, driver 595.99.02, and CUDA driver
-capability 13.2. PyTorch CUDA availability and model inference remain
-unverified.
+**Status:** Complete for Ubuntu 26.04.1. Windows 11 CUDA remains pending.
+
+**Available hardware evidence:** On Ubuntu 26.04.1 with Python 3.14.4,
+`nvidia-smi` reports an NVIDIA RTX A1000 Laptop GPU with 4 GiB VRAM, driver
+595.99.02, and CUDA driver capability 13.2. Torch 2.12.1+cu130 (CUDA build 13.0,
+torchvision 0.27.1+cu130, cuDNN 92000) reported
+`torch.cuda.is_available() == True`. A real NIMA inference with pyiqa 0.1.17 on a
+synthetic 2×3×224×224 batch returned scores `[4.126, 4.045]` in 0.167 s with
+247.7 MiB peak VRAM. Weights are cached under `.opencode-envs/torch-home`
+outside the repository; no personal photos were used.
 
 ## Physical acceptance record
 
@@ -323,8 +329,10 @@ only; they do not complete a physical OS check.
 - Core suite (`python -m pytest -q`) and `curator --help`: 126 passed, 2 skipped;
   CLI help OK, 2026-11-30
 - Windows-native path test: not applicable on this Linux host
-- CUDA: pending. The core run used the `dev` extra only, so Torch was not
-  installed; `nvidia-smi` alone is not evidence for CUDA support.
+- CUDA: verified 2026-11-30. Torch 2.12.1+cu130 reported
+  `cuda.is_available() == True`; a real NIMA inference on a synthetic
+  2×3×224×224 batch succeeded (247.7 MiB peak VRAM). This completes T8 on this
+  host; Windows 11 CUDA remains pending.
 
 Preflight on each host with an NVIDIA GPU:
 
