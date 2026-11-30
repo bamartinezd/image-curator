@@ -299,6 +299,42 @@ RTX A1000 Laptop GPU with 4 GiB VRAM, driver 595.99.02, and CUDA driver
 capability 13.2. PyTorch CUDA availability and model inference remain
 unverified.
 
+## Physical acceptance record
+
+Record T7 and T8 per physical host here. CI runners are automation evidence
+only; they do not complete a physical OS check.
+
+### Windows 11
+
+- OS build (`winver`): pending
+- Python (`py -3.14 --version`): pending
+- `nvidia-smi`: pending or unavailable
+- Core suite (`python -m pytest -q`) and `curator --help`: pending
+- Native absolute-path config test (`python -m pytest -q tests/test_config_paths.py`): pending
+- CUDA `torch.cuda.is_available()` and a real model inference on a synthetic
+  image: pending if an NVIDIA GPU is present
+
+### Ubuntu 26.04.1
+
+- OS build (`lsb_release -a`): Ubuntu 26.04.1 LTS (resolute), verified 2026-11-30
+- Python (`python3 --version`): 3.14.4
+- `nvidia-smi`: NVIDIA RTX A1000 Laptop GPU, 4 GiB VRAM, driver 595.99.02,
+  CUDA 13.2
+- Core suite (`python -m pytest -q`) and `curator --help`: 126 passed, 2 skipped;
+  CLI help OK, 2026-11-30
+- Windows-native path test: not applicable on this Linux host
+- CUDA: pending. The core run used the `dev` extra only, so Torch was not
+  installed; `nvidia-smi` alone is not evidence for CUDA support.
+
+Preflight on each host with an NVIDIA GPU:
+
+```bash
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
+```
+
+Do not mark T7 or T8 complete until the Windows 11 row is filled and a real
+CUDA inference is verified on every host where CUDA support is claimed.
+
 ## Dependencies
 
 - T2 depends on T1.

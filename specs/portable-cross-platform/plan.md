@@ -142,8 +142,10 @@ committed manually by the user.
 - The hosted Windows result is not an actual Windows 11 runtime check.
 - The current Ubuntu 26.04.1 host's `nvidia-smi` reports an RTX A1000 Laptop
   GPU with 4 GiB VRAM, driver 595.99.02, and CUDA driver capability 13.2.
-  PyTorch CUDA and model inference have not been verified; driver visibility
-  alone is not evidence for a CUDA support claim.
+  PyTorch CUDA and model inference were verified on this host: Torch
+  2.12.1+cu130 reported `cuda.is_available() == True` and a real NIMA inference
+  on a synthetic 2-image batch succeeded with 247.7 MiB peak VRAM. CUDA support
+  is therefore claimed for Ubuntu 26.04.1 only; Windows 11 remains pending.
 - ML dependencies are large; use CI for ML CPU validation unless a local
   runtime installation is explicitly requested. The model-backed CI smoke will
   require a one-time network download of the pinned detector artifact.
