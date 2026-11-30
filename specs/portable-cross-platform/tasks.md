@@ -46,7 +46,8 @@ uncommitted.
 **Requirements:** Spec 1, 3, 4, 5; Plan configuration design.
 
 **Files currently changed:** `src/image_curator/core/config.py`,
-`.gitignore`; new `config.example.toml`.
+`.gitignore`, `tests/test_config_paths.py`, `tests/test_smoke.py`; new
+`config.example.toml`.
 
 **Work**
 
@@ -55,6 +56,8 @@ uncommitted.
 - Reject Windows drive/UNC paths on non-Windows systems with an actionable
   error.
 - Provide portable relative-path defaults and ignore local config/photo data.
+- Add focused tests for default config discovery, config-relative paths,
+  Windows drive/UNC rejection on Linux, and native absolute paths on Windows.
 
 **Acceptance**
 
@@ -62,27 +65,25 @@ uncommitted.
 - Relative paths resolve from the config file directory.
 - Windows paths fail clearly on non-Windows systems; native absolute paths
   remain usable on Windows.
+- Focused config tests pass on Python 3.14 where the relevant OS behavior can
+  be exercised.
 
-### T3 — Adding configuration and core regression tests
+### T3 — Restoring the core test suite baseline
 
-**Requirements:** Spec 3, 4; Plan cross-platform verification.
+**Requirements:** Spec 1, 3, 6; Plan cross-platform verification.
 
-**Files currently changed:** `tests/test_config_paths.py`,
-`tests/test_smoke.py`, `tests/test_filter_logic.py`.
+**Files currently changed:** `tests/test_filter_logic.py`.
 
 **Work**
 
-- Test current-directory config discovery and config-relative paths.
-- Test clear rejection of Windows paths on non-Windows and native path
-  acceptance on Windows.
-- Keep the portable example config covered by a smoke test.
 - Correct the undersized-portrait test fixture so its aspect ratio matches a
   configured bucket and exercises the intended minimum-size behavior.
+- Run the complete core suite after T2's configuration tests are included.
 
 **Acceptance**
 
-- Focused config tests pass on Linux and Windows.
-- The full core suite passes on Python 3.14.
+- The complete core suite passes on Python 3.14; optional ML-only tests may
+  skip when the ML extra is not installed.
 - No local user config or photo data is required by the tests.
 
 ### T4 — Verifying source-folder immutability
@@ -201,10 +202,10 @@ PyTorch CUDA availability and model inference remain unverified.
 
 ## Dependencies
 
-- T1 and T2 are independent.
+- T2 depends on T1.
 - T3 depends on T2.
 - T4 depends on T2.
-- T5 depends on T1, T3, and T4.
+- T5 depends on T1, T2, T3, and T4.
 - T6 depends on T1, T2, and T5 so documentation reflects the final support
   matrix and workflow.
 - T7 depends on T1, T2, T3, and T4.
