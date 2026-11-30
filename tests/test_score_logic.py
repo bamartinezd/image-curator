@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 from image_curator.pipeline.stage4_score import (
     MODEL_RANGES,
     MODEL_TO_COLUMN,
@@ -10,7 +12,6 @@ from image_curator.pipeline.stage4_score import (
     normalize_score,
     select_device,
 )
-
 
 # --------------------------------------------------------------------------- #
 # normalize_score                                                             #
@@ -155,12 +156,9 @@ def test_select_device_explicit_cuda():
     assert select_device("cuda") == "cuda"
 
 
-def test_select_device_auto_without_torch_returns_cpu():
-    # In environments without torch, 'auto' falls back to cpu.
-    # This behavior is asserted only when torch is genuinely missing.
-    import sys
-    if "torch" in sys.modules:
-        return  # not the path we're testing
+def test_select_device_auto_without_torch_returns_cpu(monkeypatch):
+    # Simulate torch being unavailable even when the test environment has it installed.
+    monkeypatch.setitem(sys.modules, "torch", None)
     assert select_device("auto") == "cpu"
     assert select_device(None) == "cpu"
     assert select_device("") == "cpu"

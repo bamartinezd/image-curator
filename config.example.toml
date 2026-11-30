@@ -1,0 +1,50 @@
+# Copy this file to config.toml and set paths for your photo library.
+# Relative paths are resolved from the directory containing config.toml.
+
+[paths]
+# The source folder is treated as read-only by the pipeline.
+source = "photos"
+
+# Selected photos, database, and reports are written outside the source folder.
+output = "output"
+database = "data/curator.db"
+reports = "reports"
+
+extensions = [".jpg", ".jpeg", ".png", ".heic", ".heif", ".tif", ".tiff", ".webp", ".dng"]
+
+[buckets.instagram]
+orientation = "portrait"
+target_aspect_ratios = [0.80, 0.5625, 1.00]
+aspect_ratio_tolerance = 0.05
+min_short_side = 1080
+
+[buckets.wallpaper]
+orientation = "landscape"
+target_aspect_ratios = [1.7778, 2.3333]
+aspect_ratio_tolerance = 0.05
+min_long_side = 3840
+min_short_side = 2160
+
+[dedup]
+phash_max_distance = 5
+burst_max_seconds = 4
+
+[scoring]
+models = ["nima", "musiq", "clipiqa"]
+device = "auto"
+batch_size = 4
+
+[scoring.weights]
+nima_aesthetic = 0.35
+musiq = 0.30
+clipiqa = 0.25
+nima_technical = 0.10
+
+[ranking]
+top_n = 50
+
+[ranking.wallpaper]
+max_face_area_ratio = 0.05
+
+[ranking.instagram]
+face_score_boost = 0.0

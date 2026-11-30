@@ -146,11 +146,75 @@ def assign_ranks(rows):
 
 
 # --------------------------------------------------------------------------- #
-# Face detection - mediapipe                                                  #
+# Face detection - MediaPipe Tasks                                            #
 # --------------------------------------------------------------------------- #
 
+def _create_face_detector():
+    try:
+        import mediapipe as mp
+    except ImportError as e:
+        raise RuntimeError(
+            "Face detection requires mediapipe + numpy + Pillow. "
+            "Install with: python -m pip install -e \".[ml]\""
+        ) from e
+
+    from image_curator.core.model_assets import get_face_model_path
+
+    options = mp.tasks.vision.FaceDetectorOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_path=str(get_face_model_path())),
+        running_mode=mp.tasks.vision.RunningMode.IMAGE,
+        min_detection_confidence=0.5,
+    )
+    return mp.tasks.vision.FaceDetector.create_from_options(options)
+
+
+def _read_face_image(path):
+    try:
+        import numpy as np
+        from PIL import Image, ImageOps
+    except ImportError as e:
+        raise RuntimeError(
+            "Face detection requires mediapipe + numpy + Pillow. "
+            "Install with: python -m pip install -e \".[ml]\""
+        ) from e
+
+    try:
+        with Image.open(path) as img:
+            return np.array(ImageOps.exif_transpose(img.convert("RGB")))
+    except Exception:
+        return None
+
+
+def _detect_faces_with_detector(image_array, detector):
+    import mediapipe as mp
+
+    image = mp.Image(image_format=mp.ImageFormat.SRGB, data=image_array)
+    results = detector.detect(image)
+
+    if not results or not results.detections:
+        return (0, None)
+
+    image_height, image_width = image_array.shape[:2]
+    detections = [
+        detection
+        for detection in results.detections
+        if detection.categories and float(detection.categories[0].score) >= 0.5
+    ]
+    if not detections:
+        return (0, None)
+
+    max_area = 0.0
+    for detection in detections:
+        bbox = detection.bounding_box
+        width = max(0.0, min(float(image_width), float(bbox.width))) / image_width
+        height = max(0.0, min(float(image_height), float(bbox.height))) / image_height
+        max_area = max(max_area, width * height)
+
+    return (len(detections), max_area if max_area > 0 else None)
+
+
 def detect_faces(path):
-    """Run mediapipe face detection on one image.
+    """Run full-range MediaPipe Tasks face detection on one image.
 
     Returns (num_faces, max_face_area_ratio) where:
       - num_faces is the count of detections with confidence >= 0.5
@@ -158,53 +222,15 @@ def detect_faces(path):
         a value in [0, 1] indicating how much of the frame the largest face
         occupies. None if no faces detected.
 
-    Errors during decoding return (0, None) - we never crash a long run on
-    a single bad file.
+    Image decoding errors return (0, None). Model setup and inference errors
+    are surfaced rather than recorded as photos without faces.
     """
-    try:
-        import numpy as np
-        from PIL import Image
-        import mediapipe as mp
-    except ImportError as e:
-        raise RuntimeError(
-            "Face detection requires mediapipe + numpy + Pillow. "
-            "Install with: uv pip install -e \".[ml]\""
-        ) from e
-
-    try:
-        with Image.open(path) as img:
-            img = img.convert("RGB")
-            # Apply EXIF orientation for accurate face geometry.
-            from PIL import ImageOps
-            img = ImageOps.exif_transpose(img)
-            arr = np.array(img)
-    except Exception:
+    image_array = _read_face_image(path)
+    if image_array is None:
         return (0, None)
 
-    # model_selection=1 is the full-range model (better for distant faces);
-    # min_detection_confidence=0.5 is mediapipe's default, balances precision/recall.
-    fd_solution = mp.solutions.face_detection
-    with fd_solution.FaceDetection(model_selection=1, min_detection_confidence=0.5) as fd:
-        try:
-            results = fd.process(arr)
-        except Exception:
-            return (0, None)
-
-    if not results or not results.detections:
-        return (0, None)
-
-    max_area = 0.0
-    for d in results.detections:
-        bbox = d.location_data.relative_bounding_box
-        # bbox.width/height are already fractions of the image.
-        # Clamp to avoid weird negative or >1 values from edge-of-frame faces.
-        w = max(0.0, min(1.0, float(bbox.width)))
-        h = max(0.0, min(1.0, float(bbox.height)))
-        area = w * h
-        if area > max_area:
-            max_area = area
-
-    return (len(results.detections), max_area if max_area > 0 else None)
+    with _create_face_detector() as detector:
+        return _detect_faces_with_detector(image_array, detector)
 
 
 # --------------------------------------------------------------------------- #
@@ -229,6 +255,25 @@ def run(cfg):
 
     conn = db_mod.connect(cfg.paths.database)
 
+    # Resolve and initialize the detector before mutating rank state. Model
+    # setup failures must not be recorded as photos without faces.
+    todo_faces = conn.execute("""
+        SELECT id, path FROM photos
+        WHERE bucket IN ('instagram', 'wallpaper')
+          AND dedup_status = 'unique'
+          AND has_faces IS 0
+          AND num_faces IS 0
+          AND max_face_area IS NULL
+        ORDER BY id
+    """).fetchall()
+    face_detector = None
+    if todo_faces:
+        try:
+            face_detector = _create_face_detector()
+        except Exception:
+            conn.close()
+            raise
+
     # Step 0: clear prior rank state so re-runs are deterministic. Face
     # detection results are kept (expensive to recompute and don't depend
     # on ranking thresholds).
@@ -240,17 +285,6 @@ def run(cfg):
         WHERE bucket IN ('instagram', 'wallpaper') AND dedup_status = 'unique'
     """)
     conn.commit()
-
-    # Step 1: face detection on photos that don't have it yet.
-    todo_faces = conn.execute("""
-        SELECT id, path FROM photos
-        WHERE bucket IN ('instagram', 'wallpaper')
-          AND dedup_status = 'unique'
-          AND has_faces IS 0
-          AND num_faces IS 0
-          AND max_face_area IS NULL
-        ORDER BY id
-    """).fetchall()
 
     if todo_faces:
         console.print("  detecting faces in [bold]{}[/bold] photos...".format(len(todo_faces)))
@@ -267,19 +301,19 @@ def run(cfg):
             console=console,
         ) as progress:
             task = progress.add_task("faces", total=len(todo_faces))
-            for r in todo_faces:
-                try:
-                    n, max_area = detect_faces(r["path"])
-                except Exception as e:
-                    progress.console.print(
-                        "    [red]ERR[/red] id={} ({}): {}".format(r["id"], r["path"], e)
-                    )
-                    n, max_area = 0, None
-                face_updates.append((1 if n > 0 else 0, n, max_area, r["id"]))
-                if len(face_updates) >= 50:
-                    _flush_faces(conn, face_updates)
-                    face_updates.clear()
-                progress.advance(task)
+            assert face_detector is not None
+            with face_detector as detector:
+                for r in todo_faces:
+                    image_array = _read_face_image(r["path"])
+                    if image_array is None:
+                        n, max_area = 0, None
+                    else:
+                        n, max_area = _detect_faces_with_detector(image_array, detector)
+                    face_updates.append((1 if n > 0 else 0, n, max_area, r["id"]))
+                    if len(face_updates) >= 50:
+                        _flush_faces(conn, face_updates)
+                        face_updates.clear()
+                    progress.advance(task)
         if face_updates:
             _flush_faces(conn, face_updates)
     else:
