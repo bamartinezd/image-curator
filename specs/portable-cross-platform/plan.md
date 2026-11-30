@@ -112,9 +112,8 @@ When one is selected, create its own `specs/<feature-name>/` SDD artifacts.
 ## Implementation sequence
 
 `tasks.md` breaks this design into small, independently verifiable changes.
-Before implementation commits begin, update and manually commit it to include
-the dependency audit and the per-host GPU preflight. The task sequence must
-cover:
+The user makes all commits manually; a commit alone does not complete a task.
+The task sequence covers:
 
 1. Dependency/platform compatibility constraints.
 2. Config discovery, path resolution, and portable example configuration.
@@ -123,22 +122,19 @@ cover:
 5. Core and ML smoke CI jobs, including actual model-backed face detection.
 6. Setup documentation and final acceptance review.
 
-Implementation changes already exist in the uncommitted worktree from before
-the SDD artifacts. They are not approved implementation work merely because
-they exist. After the updated `tasks.md` is committed, map each file change to
-a task, run that task's checks, and ask the user to commit completed work
-manually.
+The initial portability changes predated the SDD artifacts. The specification,
+plan, and tasks were subsequently committed before the MediaPipe Tasks
+migration; later implementation changes were mapped to their tasks and
+committed manually by the user.
 
 ## Known limitations and risks
 
-- Local core validation used Python 3.14 on Linux; the full ML stack and model
-  runtime were not installed in the local validation environment.
-- GitHub Actions core jobs passed on Ubuntu 24.04 and `windows-latest` for
-  commit `a3016ab`. Both ML jobs installed MediaPipe 0.10.35, Torch, and the
-  optional stack, and passed the import/CPU-fallback check. Their face-detection
-  smoke test failed because 0.10.35 does not expose the legacy
-  `mp.solutions` API. The Tasks migration, pinned model download, and model
-  inference remain unimplemented and unverified.
+- Local Python 3.14 Linux validation, including the ML stack and model runtime,
+  passed 127 tests with one expected Windows-only skip.
+- GitHub Actions run `46368738387` passed all four core and ML jobs on Ubuntu
+  24.04 and `windows-latest`, including MediaPipe Tasks inference with the
+  pinned model and the synthetic blank-image smoke. The Ubuntu ML job installs
+  `libegl1` and `libgles2` for the Tasks native bindings.
 - The hosted Windows result is not an actual Windows 11 runtime check.
 - The current host's `nvidia-smi` reports an RTX A1000 Laptop GPU with 4 GiB
   VRAM, driver 595.99.02, and CUDA driver capability 13.2. PyTorch CUDA and

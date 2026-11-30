@@ -142,14 +142,12 @@ unchanged source SHA-256; the focused test and Ruff passed.
 - Hosted Windows results are recorded as Windows-runner evidence, not as a
   Windows 11 runtime test.
 
-**Status:** Incomplete; user commit `a3016ab` established the workflow, but
-the first ML smoke run exposed the removed legacy API.
+**Status:** Complete; the user committed the workflow as `a3016ab`.
 
 **Evidence:** GitHub Actions run
-`46363518053`: Ubuntu 24.04 and `windows-latest` core jobs passed. Both ML
-installations and CPU-fallback checks passed with MediaPipe 0.10.35, but the
-face-detection smoke failed because `mediapipe` no longer exports
-`mp.solutions`.
+`46368738387` passed all four Ubuntu 24.04 and `windows-latest` core and ML
+jobs. The hosted Windows result is runner evidence, not a physical Windows 11
+runtime check.
 
 ### T5a — Migrating face detection to MediaPipe Tasks
 
@@ -198,6 +196,13 @@ must be narrowed to the verified Tasks API.
 
 **Dependencies:** T1, T2, T3, T4, and the CI foundation in T5.
 
+**Status:** Complete; user commits `5683c7b` and `f153baa`.
+
+**Evidence:** GitHub Actions run `46368738387` passed the real MediaPipe Tasks
+synthetic-image smoke on Ubuntu 24.04 and `windows-latest`. The Ubuntu job
+installed `libegl1` and `libgles2` before loading the native Tasks bindings.
+Local Python 3.14 validation passed 127 tests with one Windows-only skip.
+
 ### T6 — Documenting setup and support boundaries
 
 **Requirements:** Spec 1, 5, 7, 8; Plan documentation.
@@ -226,6 +231,13 @@ pass).
 - The GPU preflight instructions are useful on Windows and Linux and do not
   present CUDA as required for CPU-only hosts.
 - Python, OS, and hardware claims match verified evidence.
+
+**Status:** Complete; awaiting the user's manual commit.
+
+**Evidence:** README documents Python 3.14 setup, config copying without
+overwriting an existing config, cross-OS absolute-path edits, CPU fallback,
+GPU preflight limitations, and the verified face-model cache and offline
+reuse behavior. CI evidence is recorded under T5 and T5a.
 
 ### T7 — Running physical OS acceptance checks
 

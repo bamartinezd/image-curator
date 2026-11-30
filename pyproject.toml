@@ -28,7 +28,7 @@ ml = [
     "torchvision>=0.17,<0.28",
     "pyiqa>=0.1.10",          # NIMA, MUSIQ, CLIP-IQA, NIQE, BRISQUE, etc.
     "opencv-python>=4.9",     # used by some pyiqa metrics + composition heuristics
-    "mediapipe>=0.10,<1",     # retain the solutions.face_detection API used by ranking
+    "mediapipe>=0.10,<1",     # MediaPipe Tasks face detection
     # OpenAI's `clip` (transitive via pyiqa for CLIP-IQA) imports
     # `pkg_resources.packaging`, which setuptools removed in 70.0. Until clip
     # is patched upstream, hold setuptools below 70.

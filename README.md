@@ -15,7 +15,7 @@ The source folder is read-only: the pipeline never deletes, moves or modifies fi
 
 ```
 image-curator/
-├── config.toml
+├── config.example.toml
 ├── pyproject.toml
 ├── src/image_curator/{core,pipeline,cli.py}
 ├── tests/
@@ -27,34 +27,94 @@ image-curator/
 
 Prerequisites:
 
-- Python 3.10+
-- NVIDIA GPU with CUDA support (recommended; CPU fallback works but is ~5× slower)
-- ExifTool on PATH ([download](https://exiftool.org/)); on Windows rename `exiftool(-k).exe` to `exiftool.exe` and add its folder to PATH
+- Python 3.14 (the current ML dependency set is not yet compatible with Python
+  3.15 while preserving the CLIP-IQA model)
+- An NVIDIA GPU is optional; inference falls back to CPU when CUDA is unavailable.
 
-```bash
-pip install uv
-uv venv
-.venv\Scripts\activate          # Windows
-uv pip install -e .             # core dependencies
-uv pip install -e ".[ml]"       # torch + pyiqa + mediapipe
+Install Python 3.14 first, then create a virtual environment. Python 3.15
+support is deferred until the ML dependency constraints are compatible.
+
+Windows PowerShell:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[ml]"
 ```
 
-Verify CUDA (optional):
+Linux:
 
 ```bash
-python -c "import torch; print(torch.cuda.is_available())"
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[ml]"
 ```
+
+CUDA is optional. The `auto` device setting uses CUDA when available and
+otherwise falls back to CPU. CUDA requires an NVIDIA GPU, a compatible driver,
+and a PyTorch build with CUDA support; the CUDA toolkit usually does not need
+to be installed separately. On Windows PowerShell or Linux, check GPU/driver
+visibility and whether the installed PyTorch runtime can access CUDA:
+
+```bash
+nvidia-smi
+python -c "import torch; print(torch.__version__); print(torch.cuda.is_available())"
+```
+
+`nvidia-smi` reports GPU and driver visibility, not whether PyTorch can use
+CUDA. Likewise, `torch.cuda.is_available()` is a runtime preflight, not proof
+that a model can perform inference; verify an actual model run before claiming
+CUDA support. A CPU-only machine remains supported.
 
 ## Usage
 
-Edit `config.toml` to point at your source folder:
+If you do not already have a local config, copy `config.example.toml` to
+`config.toml`, then set the paths for your photo library. Keep `config.toml`
+local; it is ignored by Git. Relative paths resolve from the directory
+containing that file.
+
+If you move an existing config between Windows and Linux, edit any
+platform-specific absolute paths for the new host; relative paths remain
+portable when the directory layout is preserved.
+
+Linux:
+
+```bash
+[ -f config.toml ] || cp config.example.toml config.toml
+```
+
+Windows PowerShell:
+
+```powershell
+if (-not (Test-Path config.toml)) { Copy-Item config.example.toml config.toml }
+```
+
+For example:
 
 ```toml
 [paths]
-source = "/path/to/photos"
-output = "/path/to/curated"
+source = "photos"
+output = "output"
 database = "data/curator.db"
+reports = "reports"
 ```
+
+### Face-detector model
+
+The first `curator rank` run that needs face detection downloads the pinned
+MediaPipe full-range model over HTTPS, verifies its SHA-256, and stores it in
+the user cache:
+
+- Windows: `%LOCALAPPDATA%\image-curator\models`
+- Linux: `$XDG_CACHE_HOME/image-curator/models`, or `~/.cache/image-curator/models`
+  when `XDG_CACHE_HOME` is unset.
+
+The first download requires network access. A valid cached model is reused on
+later runs, including offline runs; a corrupt model is rejected. The model
+stays outside the repository, photo source, and output folders. Photo files
+are processed locally and are never sent to the model host.
 
 Run the full pipeline (index → filter → dedup → score → rank → output; resume-safe via SQLite):
 
@@ -103,7 +163,7 @@ Features still to bring over from `deep-bulk-image-filtering/` and `project-imag
       inputs or decisions.
 - [ ] Make perceptual duplicate records point directly to the surviving
       representative instead of forming duplicate chains.
-- [ ] Resolve relative paths in a supplied config file relative to that file's
+- [x] Resolve relative paths in a supplied config file relative to that file's
       directory.
 - [ ] Validate configuration ranges and required values at load time, including
       ranking limits, batch size, dedup thresholds, bucket definitions and
@@ -117,8 +177,11 @@ Features still to bring over from `deep-bulk-image-filtering/` and `project-imag
       interfaces can invoke the same local engine.
 - [ ] Report progress, errors and cancellation through an interface-independent
       mechanism rather than printing directly from pipeline stages.
-- [ ] Define supported operating systems, GPU/driver requirements, CPU fallback
-      behavior and minimum memory/VRAM for local inference.
+- [ ] Complete Windows/Linux platform acceptance: run the documented checks on
+      physical Windows 11 and Ubuntu 24.04 hosts, and verify CUDA inference on
+      hosts where CUDA support is claimed. Setup docs, portable config, and
+      Ubuntu/Windows-runner CI are in place; hosted Windows CI is not evidence
+      of a physical Windows 11 run.
 - [ ] Document model-weight downloads and storage, and assess packaging and
       installation of the optional ML dependencies for end users.
 
