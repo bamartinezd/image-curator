@@ -3,7 +3,7 @@ name = "image-curator"
 version = "0.1.0"
 description = "Local GPU-accelerated photo curation: select top photos for Instagram and 4K wallpapers from a large personal library."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.14,<3.15"
 license = { text = "MIT" }
 authors = [{ name = "Alejandro" }]
 
@@ -17,23 +17,18 @@ dependencies = [
     "pillow-heif>=0.16",      # HEIC/HEIF support
     # Hashing
     "imagehash>=4.3",         # perceptual hashing
-    # EXIF
-    "PyExifTool>=0.5",        # requires exiftool binary on PATH
-    "exifread>=3.0",          # pure-Python fallback
-    # Config + DB
-    "tomli>=2.0 ; python_version < '3.11'",
-    # NumPy is a transitive dep but pin a sane lower bound for ML compatibility
-    "numpy>=1.26,<2.3",
+    # NumPy is shared by image processing and the optional ML stack.
+    "numpy>=2.3,<3",
 ]
 
 [project.optional-dependencies]
 ml = [
     # The heavy stack — installs ~2 GB once
-    "torch>=2.2",             # CUDA wheels resolved automatically by index
-    "torchvision>=0.17",
+    "torch>=2.2,<2.13",       # retain setuptools<70 compatibility for CLIP-IQA
+    "torchvision>=0.17,<0.28",
     "pyiqa>=0.1.10",          # NIMA, MUSIQ, CLIP-IQA, NIQE, BRISQUE, etc.
     "opencv-python>=4.9",     # used by some pyiqa metrics + composition heuristics
-    "mediapipe>=0.10",        # face detection (lightweight, no dlib)
+    "mediapipe>=0.10,<1",     # retain the solutions.face_detection API used by ranking
     # OpenAI's `clip` (transitive via pyiqa for CLIP-IQA) imports
     # `pkg_resources.packaging`, which setuptools removed in 70.0. Until clip
     # is patched upstream, hold setuptools below 70.
@@ -61,7 +56,7 @@ packages = ["src/image_curator"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "RUF"]
