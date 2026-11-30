@@ -178,11 +178,10 @@ Features still to bring over from `deep-bulk-image-filtering/` and `project-imag
       interfaces can invoke the same local engine.
 - [ ] Report progress, errors and cancellation through an interface-independent
       mechanism rather than printing directly from pipeline stages.
-- [ ] Complete Windows/Linux platform acceptance: run the documented checks on
-      physical Windows 11 and Ubuntu 26.04 hosts, and verify CUDA inference on
-      hosts where CUDA support is claimed. Setup docs, portable config, and
-      Ubuntu 26.04/Windows-runner CI are in place; hosted Windows CI is not
-      evidence of a physical Windows 11 run.
+- [x] Complete Windows/Linux platform acceptance on physical Windows 11 and
+      Ubuntu 26.04 hosts, including CUDA inference on both GPU hosts. Results
+      are recorded in `specs/portable-cross-platform/tasks.md`; hosted Windows
+      CI remains separate from the physical Windows 11 evidence.
 - [ ] Document model-weight downloads and storage, and assess packaging and
       installation of the optional ML dependencies for end users.
 
