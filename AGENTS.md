@@ -22,12 +22,13 @@
 
 For a feature or substantial change, follow these gates in order:
 
-1. Write `spec.md` with intent, scope, inputs, outputs, edge cases, and
-   verifiable acceptance criteria. Wait for explicit user approval.
-2. Write `plan.md` describing design decisions and implementation approach.
-   Wait for explicit user approval.
-3. Write `tasks.md` as small, ordered, verifiable tasks. Wait for explicit user
+1. Create `specs/<feature-name>/spec.md` with intent, scope, inputs, outputs,
+   edge cases, and verifiable acceptance criteria. Wait for explicit user
    approval.
+2. In the same feature directory, write `plan.md` describing design decisions
+   and implementation approach. Wait for explicit user approval.
+3. In the same feature directory, write `tasks.md` as small, ordered,
+   verifiable tasks. Wait for explicit user approval.
 4. Implement only after those artifacts are approved. Validate each task
    against its acceptance criteria.
 
